@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3f6b35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Pen Pals</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐑</text></svg>">
+<style>
+:root {
+    --bg: #f4eedf;
+    --panel: #fffdf8;
+    --ink: #2d2a24;
+    --muted: #6f6656;
+    --line: #e3d9c3;
+    --green: #3f7d3a;
+    --green-d: #2f5f2b;
+    --green-l: #e3f0da;
+    --amber: #f0b429;
+    --amber-l: #fff3d1;
+    --blue: #2f6fae;
+    --blue-l: #e3eef9;
+    --red: #c2412d;
+    --red-l: #fbe6e1;
+    --wood: #6b3f1c;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 10, .08), 0 4px 14px rgba(60, 40, 10, .08);
+    --bar-h: 64px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background: #3f6b35; color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.brand { color: inherit; text-decoration: none; font-weight: 800; font-size: 1.15rem; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.brand small { font-weight: 500; opacity: .75; font-size: .75rem; }
+.turn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.turn-label { font-size: .8rem; font-weight: 600; opacity: .95; white-space: nowrap; }
+@media (max-width: 480px) {
+    .brand .bt { display: none; }
+    .topbar { gap: 8px; }
+    .pill { padding: 6px 10px; }
+}
+.progress { display: flex; gap: 3px; max-width: 320px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.progress i.done { background: #b9df9c; }
+.progress i.now { background: var(--amber); }
+.pill {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 999px; padding: 6px 12px; color: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap;
+}
+.pill[aria-pressed="true"] { background: #fff; color: var(--green-d); }
+.icon-btn {
+    min-width: 38px; height: 38px; border-radius: 10px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-weight: 700;
+}
+.icon-btn:hover, .pill:hover { background: rgba(255, 255, 255, .24); }
+.pill[aria-pressed="true"]:hover { background: #fff; }
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1120px; margin: 0 auto; padding: 10px;
+    display: grid; gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "roll" "board" "chart";
+}
+#rollCard { grid-area: roll; }
+#boardCard { grid-area: board; }
+#chartCard { grid-area: chart; }
+@media (min-width: 900px) {
+    .layout {
+        padding: 18px; gap: 16px;
+        grid-template-columns: minmax(0, 1fr) 390px;
+        grid-template-rows: auto 1fr;
+        grid-template-areas: "board roll" "board chart";
+        align-items: start;
+    }
+    .brand small { display: inline; }
+}
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px;
+}
+
+/* ---------- Dice and choices ---------- */
+.roll-row { display: flex; align-items: center; gap: 12px; }
+.dice { display: flex; gap: 8px; }
+.die {
+    width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid #d9cfb9;
+    box-shadow: 0 2px 0 #d9cfb9; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; gap: 1px;
+}
+.die span { display: flex; align-items: center; justify-content: center; }
+.die span.pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.die.changed { border-color: var(--amber); box-shadow: 0 2px 0 var(--amber); background: var(--amber-l); }
+.die.mini { width: 26px; height: 26px; padding: 3px; border-radius: 6px; box-shadow: none; }
+.die.mini span.pip::after { width: 4px; height: 4px; }
+.dice.rolling .die { animation: roll .45s ease-out; }
+@keyframes roll {
+    0% { transform: rotate(-25deg) scale(.7); opacity: .2; }
+    60% { transform: rotate(8deg) scale(1.08); opacity: 1; }
+    100% { transform: none; }
+}
+.roll-text { flex: 1; min-width: 0; font-size: .9rem; color: var(--muted); }
+.roll-text strong { color: var(--ink); }
+.chip {
+    display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--green-l);
+    color: var(--green-d); font-weight: 700; font-size: .85rem; margin: 2px 2px 0 0; white-space: nowrap;
+}
+.doubles {
+    margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--amber-l); border: 1px solid #f2d68a;
+    font-size: .88rem;
+}
+.doubles .face-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.doubles button {
+    width: 40px; height: 40px; border-radius: 8px; border: 1px solid #e3c46c; background: #fff; font-weight: 800;
+}
+.doubles button[aria-pressed="true"] { background: var(--amber); border-color: #c99412; }
+.group-label {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin: 12px 0 6px; font-weight: 700; font-size: .9rem;
+}
+.group-label small { font-weight: 500; color: var(--muted); font-size: .78rem; text-align: right; }
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+.piece {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 4px 6px; border-radius: 12px; border: 2px solid var(--line); background: #fff;
+    transition: transform .08s ease, border-color .15s, background .15s;
+}
+.piece svg { width: 100%; max-width: 64px; aspect-ratio: 1; display: block; }
+.piece .pl { font-size: .78rem; color: var(--muted); }
+.piece .pl b { color: var(--ink); font-size: .95rem; }
+.piece.roll { border-color: #9cc98d; }
+.piece.alt { border-color: #a9c6e6; }
+.piece:active { transform: scale(.96); }
+.piece.selected { border-color: var(--green-d); background: var(--green-l); box-shadow: 0 0 0 3px rgba(63, 125, 58, .25); }
+.piece.alt.selected { border-color: var(--blue); background: var(--blue-l); box-shadow: 0 0 0 3px rgba(47, 111, 174, .25); }
+.piece.noroom { opacity: .45; border-style: dashed; }
+.piece .nr {
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    font-size: .65rem; font-weight: 700; background: var(--red-l); color: var(--red); border-radius: 6px; padding: 0 5px;
+}
+.empty-note { font-size: .85rem; color: var(--muted); padding: 6px 0; }
+@media (max-width: 600px) {
+    .tray { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .piece { padding: 2px 2px 4px; border-radius: 10px; }
+    .piece svg { max-width: 46px; }
+    .piece .pl { font-size: .72rem; }
+    .piece .pl b { font-size: .85rem; }
+    .group-label { margin: 8px 0 4px; }
+    .die { width: 40px; height: 40px; padding: 5px; }
+    .die span.pip::after { width: 7px; height: 7px; }
+}
+
+/* ---------- Board ---------- */
+#boardCard { padding: 10px; }
+.board-wrap { width: 100%; display: flex; justify-content: center; }
+#board { display: block; touch-action: none; border-radius: 10px; cursor: pointer; }
+.board-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-top: 8px; font-size: .8rem; color: var(--muted);
+}
+.legend { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.dot.green { background: #3f7d3a; }
+.dot.red { background: #e4572e; }
+.toggle {
+    border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 600;
+}
+.toggle[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* ---------- Chart ---------- */
+#chartCard summary {
+    cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center;
+}
+#chartCard summary::-webkit-details-marker { display: none; }
+#chartCard summary::after { content: "Show"; font-size: .8rem; font-weight: 600; color: var(--green); }
+#chartCard[open] summary::after { content: "Hide"; }
+.chart-note { font-size: .8rem; color: var(--muted); margin: 8px 0; }
+.chart {
+    display: grid; grid-template-columns: 38px repeat(6, minmax(0, 1fr)); gap: 4px; align-items: stretch;
+}
+.chart .rlab { display: flex; align-items: center; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.chart .ch {
+    display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 0 2px; margin-top: 6px;
+    border-radius: 8px; font-size: .72rem; font-weight: 700; color: var(--muted);
+}
+.chart .ch.hot { background: var(--amber-l); color: var(--ink); }
+.chart .ch.gone span { text-decoration: line-through; }
+.cell {
+    position: relative; padding: 2px; border-radius: 9px; border: 1.5px solid var(--line); background: #fff; min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
+}
+.cell svg { width: 100%; max-width: 58px; aspect-ratio: 1; display: block; }
+.cell.dim { opacity: .55; }
+.cell.pick { border-color: #9cc98d; border-width: 2px; }
+.cell.altpick { border-color: #a9c6e6; border-width: 2px; }
+.cell.sel { border-color: var(--green-d); background: var(--green-l); box-shadow: 0 0 0 3px rgba(63, 125, 58, .25); }
+.cell.altpick.sel { border-color: var(--blue); background: var(--blue-l); }
+.cell.used::after, .cell.elim::after, .eb .x::after {
+    content: ""; position: absolute; inset: 6px; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1.5px), var(--x, #6f6656) calc(50% - 1.5px), var(--x, #6f6656) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1.5px), var(--x, #6f6656) calc(50% - 1.5px), var(--x, #6f6656) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+    opacity: .75;
+}
+.cell.used, .cell.elim { background: #f3efe6; }
+.cell.elim { --x: var(--red); }
+.cell.used.altpick, .cell.elim.altpick { background: #fff; }
+.chart-key { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: .75rem; color: var(--muted); }
+.chart-key span { display: inline-flex; align-items: center; gap: 5px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; border: 2px solid; display: inline-block; }
+
+/* ---------- Action bar ---------- */
+.actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    background: rgba(255, 253, 248, .97); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.ab-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.status { flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; }
+.status small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+.btn {
+    border: none; border-radius: 12px; padding: 0 16px; height: 48px; font-weight: 700; white-space: nowrap;
+}
+.btn.primary { background: var(--green); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--green-d); }
+.btn.secondary { background: #fff; border: 1px solid var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #f6f1e6; }
+.btn.danger { background: var(--red); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.pulse:not(:disabled) { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(63, 125, 58, .45); } 50% { box-shadow: 0 0 0 6px rgba(63, 125, 58, 0); } }
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; bottom: calc(var(--bar-h) + 22px + env(safe-area-inset-bottom)); z-index: 60;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 480px); width: max-content;
+    padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600;
+    background: #2d2a24; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal.open ~ .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+.toast.warn { background: var(--red); }
+.toast.good { background: var(--green-d); }
+
+/* ---------- Modals ---------- */
+.modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(30, 24, 14, .45);
+}
+.modal.open { display: flex; animation: fade .18s ease-out; }
+.sheet {
+    background: var(--panel); width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: up .22s ease-out;
+}
+@media (min-width: 640px) {
+    .modal { align-items: center; padding: 20px; }
+    .sheet { border-radius: 18px; padding: 22px; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(30px); opacity: .5; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 1.25rem; }
+.close-x { border: none; background: #f1ead9; border-radius: 10px; width: 36px; height: 36px; font-size: 1.1rem; flex: none; }
+.sheet p { margin: 6px 0; }
+.sheet h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sheet ol, .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet li { margin: 4px 0; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+table.simple { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0; }
+table.simple th, table.simple td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+table.simple th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+table.simple td.num, table.simple th.num { text-align: right; }
+
+.elim-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+@media (min-width: 640px) { .elim-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.eb {
+    border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.eb b { font-size: 1rem; }
+.eb .pair { display: flex; gap: 2px; width: 100%; }
+.eb .pair > span { position: relative; flex: 1; }
+.eb svg { width: 100%; aspect-ratio: 1; display: block; }
+.eb .x::after { inset: 2px; }
+.eb[aria-pressed="true"] { border-color: var(--red); background: var(--red-l); box-shadow: 0 0 0 3px rgba(194, 65, 45, .2); }
+.eb:disabled { opacity: .35; cursor: not-allowed; }
+.eb small { font-size: .65rem; color: var(--muted); }
+
+.final { text-align: center; padding: 8px 0 4px; }
+.final .big { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--green-d); }
+.final .rank { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.ladder div { text-align: center; border-radius: 10px; padding: 6px 2px; background: #f3ecdc; font-size: .78rem; color: var(--muted); }
+.ladder div b { display: block; font-size: .9rem; color: var(--ink); }
+.ladder div.on { background: var(--green); color: #e9f5e3; }
+.ladder div.on b { color: #fff; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0,0,0,.15); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+    <a class="brand" href="../" title="All games" aria-label="Pen Pals. Back to all games"><span aria-hidden="true">🐑</span><span class="bt">Pen Pals</span></a>
+    <div class="turn">
+        <div class="turn-label" id="turnLabel">Turn 1 of 12</div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+    <button class="pill" id="scorePill" aria-pressed="false" title="Show pens and their current scores on the board">Score 0</button>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="newBtn" aria-label="New game">New</button>
+</header>
+
+<main class="layout">
+    <section class="card" id="rollCard" aria-label="Dice and fence choices">
+        <div class="roll-row">
+            <div class="dice" id="dice"></div>
+            <div class="roll-text" id="rollText"></div>
+        </div>
+        <div class="doubles" id="doubles" hidden></div>
+        <div id="choices"></div>
+    </section>
+
+    <section class="card" id="boardCard" aria-label="Farm board">
+        <div class="board-wrap" id="boardWrap">
+            <canvas id="board" role="img" aria-label="Farm board"></canvas>
+        </div>
+        <div class="board-foot">
+            <div class="legend">
+                <span><i class="dot green"></i>Legal spot</span>
+                <span><i class="dot red"></i>Post you tap</span>
+            </div>
+            <button class="toggle" id="pensToggle" aria-pressed="false">Show pens</button>
+        </div>
+    </section>
+
+    <details class="card" id="chartCard">
+        <summary>Fence chart</summary>
+        <p class="chart-note">One die picks a column number. The other die picks the Odd or Even row. Each number has two columns, A and B.</p>
+        <div class="chart" id="chart"></div>
+        <div class="chart-key">
+            <span><i class="sw" style="border-color:#9cc98d"></i>Matches your roll</span>
+            <span><i class="sw" style="border-color:#a9c6e6"></i>Special rule</span>
+            <span><i class="sw" style="border-color:#6f6656;background:#f3efe6"></i>Used column</span>
+            <span><i class="sw" style="border-color:var(--red);background:var(--red-l)"></i>Crossed off by special rule</span>
+        </div>
+    </details>
+</main>
+
+<div class="actionbar">
+    <div class="ab-inner">
+        <div class="status" id="status" aria-live="polite"></div>
+        <button class="btn secondary" id="undoBtn">Undo</button>
+        <button class="btn primary" id="mainBtn">Place fence</button>
+    </div>
+</div>
+
+
+<!-- How to play -->
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="rulesTitle">How to play Pen Pals</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>Create enclosures to secure and feed your farm animals. The game uses two dice and lasts 12 turns. Each turn has two steps: choose a fence segment, then place it.</p>
+
+        <h3>Board setup: water buckets</h3>
+        <p>Each row of the farm has two blank squares marked E (Even) and O (Odd). For each row, starting from the top, roll a die. The bucket goes in the E square on an even roll and in the O square on an odd roll. Buckets are numbered 1 to 7. The app does this for you.</p>
+
+        <h3>Step one: choose a fence segment</h3>
+        <ol>
+            <li>Roll both dice. If both dice show the same number, you may turn one die to any number.</li>
+            <li>Pick one die to indicate a column number in the fence chart. The other die picks the row, Odd or Even. Each number has two columns (A and B), so a roll of 3 and 4 gives four options: 3A or 3B Even, and 4A or 4B Odd.</li>
+            <li>A column that has been crossed out cannot be used again.</li>
+            <li>If both columns for one die are crossed out, you must use the other die for the column and this die for the row.</li>
+            <li>If all columns for both dice are crossed out, the roll is wild. You may turn both dice to any number, so you may choose any piece in an unused column.</li>
+        </ol>
+
+        <h3>Step two: place a fence</h3>
+        <ol>
+            <li>Draw the chosen segment on the board. It may not be rotated or flipped.</li>
+            <li>On the first turn, the fence must start from a point on the outside wall.</li>
+            <li>On later turns, some part of the new fence must connect to a fence you have already drawn. You may branch off from any point of a drawn fence.</li>
+            <li>No fence part may overlap the outside wall or another fence, and a new fence may not cross over an existing fence.</li>
+            <li>After placing the fence, cross out the entire column that contains the segment. That column and both its segments cannot be used again.</li>
+        </ol>
+
+        <h3>Special rule</h3>
+        <p>Instead of using the dice, you may draw one of the two segments in the first column of the fence chart (1A Odd or 1A Even), even if that column has already been used. If you do, you must cross off any unused column, so that after 12 turns all 12 columns are crossed off.</p>
+
+        <h3>Scoring</h3>
+        <table class="simple">
+            <tr><th>Pen</th><th>Score</th></tr>
+            <tr><td>No bucket</td><td>0 points</td></tr>
+            <tr><td>Two or more buckets</td><td>1 point per animal. The score goes in one bucket's space and the other buckets score 0.</td></tr>
+            <tr><td>One bucket</td><td>Score either Same or Different, not both. The app picks the higher one.</td></tr>
+        </table>
+        <p>An area is a group of squares completely enclosed by fences and the outside wall.</p>
+        <table class="simple">
+            <tr><th>Animals of one chosen type</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4+</th></tr>
+            <tr><td>Same score</td><td class="num">2</td><td class="num">4</td><td class="num">8</td><td class="num">15</td></tr>
+            <tr><th>Different animal types</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th></tr>
+            <tr><td>Different score</td><td class="num">1</td><td class="num">3</td><td class="num">6</td><td class="num">10</td></tr>
+        </table>
+
+        <h3>Titles</h3>
+        <p>Titles from the score sheet in the book.</p>
+        <table class="simple">
+            <tr><th>Score</th><th>Title</th></tr>
+            <tr><td>55 or more</td><td>Farmer</td></tr>
+            <tr><td>50 to 54</td><td>Apprentice</td></tr>
+            <tr><td>45 to 49</td><td>Farmhand</td></tr>
+            <tr><td>Under 45</td><td>Milker</td></tr>
+        </table>
+
+        <h3>Using this app</h3>
+        <ul>
+            <li>Select a piece, then tap a green post on the board. Green posts show every legal position. Tap the same post again, or press <strong>Place fence</strong>, to confirm. With a mouse, one click places the piece.</li>
+            <li>Press <strong>Score</strong> or <strong>Show pens</strong> to see your pens and their current scores.</li>
+            <li><strong>Undo</strong> reverses your last action. Dice rolls are fixed at the start of the game, so undo does not change them.</li>
+            <li>Your game is saved on this device.</li>
+        </ul>
+        <div class="btn-row"><button class="btn primary" data-close>Start playing</button></div>
+    </div>
+</div>
+
+<!-- Cross off a column (special rule) -->
+<div class="modal" id="elimModal" role="dialog" aria-modal="true" aria-labelledby="elimTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="elimTitle">Cross off an unused column</h2>
+        </div>
+        <p>You used the special rule. Choose any unused column to cross off. Both its Odd and Even segments cannot be used for the rest of the game.</p>
+        <div class="elim-grid" id="elimGrid"></div>
+        <div class="btn-row">
+            <button class="btn secondary" id="elimUndo">Undo placement</button>
+            <button class="btn danger" id="elimConfirm" disabled>Choose a column</button>
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="resultsTitle">Final score</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="resultsBody"></div>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>View board</button>
+            <button class="btn primary" id="playAgain">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm new game -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet">
+        <div class="sheet-head"><h2 id="confirmTitle">Start a new game?</h2></div>
+        <p>Your current game will be lost.</p>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>Keep playing</button>
+            <button class="btn danger" id="confirmNew">New game</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ================= Rules data =================
+const ROWS = 7;          // board cell rows
+const COLS = 6;          // board cell columns
+const TURNS = 12;
+const PARITIES = ['Odd', 'Even'];
+const VARIANTS = ['A', 'B'];
+
+const ANIMALS = [
+    { e: '🦆', n: 'Duck' },
+    { e: '\u{1F411}', n: 'Sheep' },
+    { e: '🐄', n: 'Cow' },
+    { e: '🐖', n: 'Pig' },
+];
+const DUCK = 0, SHEEP = 1, COW = 2, PIG = 3;
+
+// "row,col" -> animal type (cell coordinates)
+const ANIMAL_LAYOUT = {
+    '0,0': DUCK, '2,5': DUCK, '3,2': DUCK, '4,1': DUCK, '4,3': DUCK, '6,0': DUCK, '6,1': DUCK,
+    '0,2': SHEEP, '0,5': SHEEP, '1,1': SHEEP, '2,3': SHEEP, '3,0': SHEEP, '5,2': SHEEP, '6,4': SHEEP,
+    '0,3': COW, '1,4': COW, '2,0': COW, '2,1': COW, '3,5': COW, '4,4': COW, '5,0': COW,
+    '1,2': PIG, '1,5': PIG, '3,4': PIG, '4,2': PIG, '5,4': PIG, '5,5': PIG, '6,3': PIG,
+};
+
+// Bucket squares per row: [column for an even roll, column for an odd roll]
+const BUCKET_E_O_LOCATIONS = [[1, 4], [0, 3], [2, 4], [1, 3], [0, 5], [1, 3], [2, 5]];
+
+// FENCE_CHART[parity][dieValue][variant] -> list of segments [[r1,c1],[r2,c2]] relative to the anchor post (0,0).
+// The chart has 12 columns (1A, 1B ... 6A, 6B); each column has an Odd piece and an Even piece.
+const FENCE_CHART = {
+    Odd: {
+        1: { A: [[[0, 0], [1, 0]]], B: [[[0, 0], [1, 0]]] },
+        2: { A: [[[0, 0], [1, 0]], [[1, 0], [2, 0]]], B: [[[0, 0], [1, 0]], [[1, 0], [2, 0]]] },
+        3: { A: [[[0, 0], [0, 1]], [[0, 0], [-1, 0]]], B: [[[0, 0], [0, -1]], [[0, 0], [-1, 0]]] },
+        4: { A: [[[0, 0], [0, 1]], [[0, 1], [-1, 1]], [[0, 1], [1, 1]]], B: [[[0, 0], [0, -1]], [[0, -1], [-1, -1]], [[0, -1], [1, -1]]] },
+        5: { A: [[[0, 0], [0, -1]], [[0, -1], [1, -1]], [[1, -1], [1, -2]]], B: [[[0, 0], [0, 1]], [[0, 1], [1, 1]], [[1, 1], [1, 2]]] },
+        6: { A: [[[0, 0], [1, 0]], [[1, 0], [2, 0]], [[2, 0], [2, -1]]], B: [[[0, 0], [1, 0]], [[1, 0], [2, 0]], [[2, 0], [2, 1]]] },
+    },
+    Even: {
+        1: { A: [[[0, 0], [0, 1]]], B: [[[0, 0], [0, 1]]] },
+        2: { A: [[[0, 0], [0, 1]], [[0, 1], [0, 2]]], B: [[[0, 0], [0, 1]], [[0, 1], [0, 2]]] },
+        3: { A: [[[0, 0], [0, 1]], [[0, 0], [1, 0]]], B: [[[0, 0], [0, -1]], [[0, 0], [1, 0]]] },
+        4: { A: [[[0, 0], [1, 0]], [[1, 0], [1, -1]], [[1, 0], [1, 1]]], B: [[[0, 0], [-1, 0]], [[-1, 0], [-1, -1]], [[-1, 0], [-1, 1]]] },
+        5: { A: [[[0, 0], [1, 0]], [[1, 0], [1, 1]], [[1, 1], [2, 1]]], B: [[[0, 0], [1, 0]], [[1, 0], [1, -1]], [[1, -1], [2, -1]]] },
+        6: { A: [[[0, 0], [0, -1]], [[0, -1], [0, -2]], [[0, -2], [-1, -2]]], B: [[[0, 0], [0, 1]], [[0, 1], [0, 2]], [[0, 2], [-1, 2]]] },
+    },
+};
+
+// Pieces are identified by keys like "3-Odd-A"
+const pieceKey = (col, par, v) => `${col}-${par}-${v}`;
+const parseKey = key => { const [c, p, v] = key.split('-'); return { col: +c, par: p, v }; };
+const shapeOf = key => { const { col, par, v } = parseKey(key); return FENCE_CHART[par][col][v]; };
+const ALL_KEYS = [];
+for (let c = 1; c <= 6; c++) for (const p of PARITIES) for (const v of VARIANTS) ALL_KEYS.push(pieceKey(c, p, v));
+const parityOf = d => (d % 2 ? 'Odd' : 'Even');
+
+const SAME_SCORE = [0, 2, 4, 8, 15];      // index = most animals of one type (4 or more -> 15)
+const VARIETY_SCORE = [0, 1, 3, 6, 10];   // index = number of different animal types
+const TITLES = [
+    { min: 55, name: 'Farmer' },
+    { min: 50, name: 'Apprentice' },
+    { min: 45, name: 'Farmhand' },
+    { min: -Infinity, name: 'Milker' },
+];
+
+// ================= Geometry helpers =================
+function segKey(seg) {
+    let [[a, b], [c, d]] = seg;
+    if (a > c || (a === c && b > d)) [a, b, c, d] = [c, d, a, b];
+    return `${a},${b}|${c},${d}`;
+}
+const BOUNDARY = [];
+for (let c = 0; c < COLS; c++) { BOUNDARY.push([[0, c], [0, c + 1]]); BOUNDARY.push([[ROWS, c], [ROWS, c + 1]]); }
+for (let r = 0; r < ROWS; r++) { BOUNDARY.push([[r, 0], [r + 1, 0]]); BOUNDARY.push([[r, COLS], [r + 1, COLS]]); }
+
+function translate(shape, [r, c]) {
+    return shape.map(([[a, b], [d, e]]) => [[r + a, c + b], [r + d, c + e]]);
+}
+
+// Direction of travel from point a to the neighbouring point b: U, D, L or R
+function dirFrom([r1, c1], [r2, c2]) {
+    if (r2 < r1) return 'U';
+    if (r2 > r1) return 'D';
+    return c2 < c1 ? 'L' : 'R';
+}
+
+// Collects every point a set of segments uses, with the directions the fence leaves that point in.
+function pointDirs(segList, into = new Map()) {
+    for (const [a, b] of segList) {
+        for (const [p, q] of [[a, b], [b, a]]) {
+            const k = p.join(',');
+            if (!into.has(k)) into.set(k, new Set());
+            into.get(k).add(dirFrom(p, q));
+        }
+    }
+    return into;
+}
+
+function fenceState() {
+    const segs = new Set();
+    BOUNDARY.forEach(s => segs.add(segKey(s)));
+    const drawn = game.placed.flatMap(p => p.segs);
+    drawn.forEach(s => segs.add(segKey(s)));
+    const wallPts = new Set(pointDirs(BOUNDARY).keys());
+    const drawnPts = new Set(pointDirs(drawn).keys());
+    const dirs = pointDirs(drawn, pointDirs(BOUNDARY));
+    return { segs, wallPts, drawnPts, dirs, firstFence: drawn.length === 0 };
+}
+
+function checkPlacement(segs, fs) {
+    for (const s of segs) for (const [r, c] of s) {
+        if (r < 0 || r > ROWS || c < 0 || c > COLS) return { ok: false, reason: 'That position puts part of the fence off the board.' };
+    }
+    if (segs.some(s => fs.segs.has(segKey(s)))) return { ok: false, reason: 'No part of a fence may overlap the outside wall or another fence.' };
+    // A fence may branch off an existing fence but may not cross over it.
+    for (const [k, nd] of pointDirs(segs)) {
+        const ed = fs.dirs.get(k);
+        if (!ed || nd.size !== 2) continue;
+        const straightV = nd.has('U') && nd.has('D'), straightH = nd.has('L') && nd.has('R');
+        if ((straightV && ed.has('L') && ed.has('R')) || (straightH && ed.has('U') && ed.has('D'))) {
+            return { ok: false, reason: 'A fence may not cross over an existing fence.' };
+        }
+    }
+    const pts = segs.flatMap(s => s.map(p => p.join(',')));
+    if (fs.firstFence) {
+        if (!pts.some(k => fs.wallPts.has(k))) return { ok: false, reason: 'The first fence must start from a point on the outside wall.' };
+    } else if (!pts.some(k => fs.drawnPts.has(k))) {
+        return { ok: false, reason: 'A new fence must connect to a fence you have already drawn.' };
+    }
+    return { ok: true };
+}
+
+function validAnchors(key, fs) {
+    const shape = shapeOf(key), out = [];
+    for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) {
+        if (checkPlacement(translate(shape, [r, c]), fs).ok) out.push([r, c]);
+    }
+    return out;
+}
+
+// ================= Game state =================
+const SAVE_KEY = 'penpals.save.v3';
+const ALT_KEYS = ['1-Odd-A', '1-Even-A']; // the two segments in the first column of the chart
+let game = null;
+let history = [];
+const ui = { pending: null, hover: null, showPens: false, anim: null, pointer: window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', elimChoice: null, lastTurnShown: 0 };
+
+const d6 = () => Math.floor(Math.random() * 6) + 1;
+
+function newGame() {
+    const buckets = BUCKET_E_O_LOCATIONS.map(([e, o], r) => [r, d6() % 2 === 0 ? e : o]);
+    const rolls = Array.from({ length: TURNS }, () => [d6(), d6()]);
+    game = { v: 3, buckets, rolls, turn: 1, placed: [], status: {}, override: null, phase: 'play', selected: null, selectedSrc: null };
+    history = [];
+    resetTransient();
+    ui.lastTurnShown = 0;
+    autoSelect();
+    closeAllModals();
+    render();
+}
+
+function resetTransient() { ui.pending = null; ui.hover = null; ui.elimChoice = null; ui.anim = null; }
+
+function pushHistory() {
+    history.push(JSON.stringify(game));
+    if (history.length > 80) history.shift();
+}
+
+function undo() {
+    if (!history.length) return;
+    game = JSON.parse(history.pop());
+    resetTransient();
+    ui.lastTurnShown = game.turn; // no roll animation on undo
+    closeAllModals();
+    render();
+    if (game.phase === 'eliminate') openElim();
+    toast('Last action undone.');
+}
+
+function currentDice() {
+    const [a, b] = game.rolls[Math.min(game.turn, TURNS) - 1];
+    return game.override != null ? [a, game.override] : [a, b];
+}
+const isDoublesRoll = () => { const [a, b] = game.rolls[Math.min(game.turn, TURNS) - 1]; return a === b; };
+
+// Which pieces may be taken this turn
+function options() {
+    const [d1, d2] = currentDice();
+    const avail = key => !(key in game.status);
+    const roll = [];
+    for (const [col, par] of [[d1, parityOf(d2)], [d2, parityOf(d1)]]) {
+        for (const v of VARIANTS) {
+            const key = pieceKey(col, par, v);
+            if (avail(key) && !roll.includes(key)) roll.push(key);
+        }
+    }
+    // Special rule: instead of the roll, either segment of the first column may be drawn, even if that column is used.
+    if (roll.length) return { mode: 'dice', roll, alt: ALT_KEYS };
+    // Both numbers' columns are used: both dice are wild, so any piece in an unused column may be chosen.
+    return { mode: 'any', roll: ALL_KEYS.filter(avail), alt: ALT_KEYS };
+}
+
+function selectable() { const o = options(); return [...new Set([...o.roll, ...o.alt])]; }
+
+// Where a piece comes from when it is picked on the chart: the roll if possible, otherwise the special rule.
+function sourceFor(key) {
+    const o = options();
+    if (o.roll.includes(key)) return 'roll';
+    if (o.alt.includes(key)) return 'alt';
+    return null;
+}
+
+function autoSelect() {
+    if (game.phase !== 'play') { game.selected = null; return; }
+    const fs = fenceState();
+    const o = options();
+    game.selected = o.roll.find(k => validAnchors(k, fs).length) || null;
+    game.selectedSrc = game.selected ? 'roll' : null;
+}
+
+function placeAt(anchor) {
+    const key = game.selected;
+    if (!key || game.phase !== 'play') return;
+    const segs = translate(shapeOf(key), anchor);
+    const res = checkPlacement(segs, fenceState());
+    if (!res.ok) { toast(res.reason, 'warn'); return; }
+
+    pushHistory();
+    game.placed.push({ key, segs, turn: game.turn });
+    ui.anim = { index: game.placed.length - 1, t0: performance.now() };
+    ui.pending = null; ui.hover = null;
+    const { col, v } = parseKey(key);
+
+    if (game.selectedSrc !== 'alt') {
+        // Cross out the entire column that contains the piece.
+        for (const p of PARITIES) game.status[pieceKey(col, p, v)] = 'used';
+        toast(`Fence placed. Column ${col}${v} is crossed out.`, 'good');
+        advanceTurn();
+    } else {
+        game.phase = 'eliminate';
+        game.selected = null;
+        game.selectedSrc = null;
+        if (!eliminableTypes().length) {
+            toast('No columns are left to cross off.', 'warn');
+            game.phase = 'play';
+            advanceTurn();
+        } else {
+            render();
+            openElim();
+        }
+    }
+}
+
+function advanceTurn() {
+    game.turn++;
+    game.override = null;
+    game.selected = null;
+    game.selectedSrc = null;
+    if (game.turn > TURNS) {
+        game.phase = 'over';
+        render();
+        setTimeout(openResults, 450);
+    } else {
+        game.phase = 'play';
+        autoSelect();
+        render();
+    }
+}
+
+function eliminableTypes() {
+    const out = [];
+    for (let c = 1; c <= 6; c++) for (const v of VARIANTS) {
+        if (PARITIES.some(p => !(pieceKey(c, p, v) in game.status))) out.push(`${c}-${v}`);
+    }
+    return out;
+}
+
+function eliminate(typeKey) {
+    const [c, v] = typeKey.split('-');
+    pushHistory();
+    for (const p of PARITIES) {
+        const key = pieceKey(+c, p, v);
+        if (!(key in game.status)) game.status[key] = 'elim';
+    }
+    ui.elimChoice = null;
+    closeModal('elimModal');
+    toast(`Column ${c}${v} is crossed off.`, 'good');
+    advanceTurn();
+}
+
+// ================= Scoring =================
+function computePens(fs) {
+    const id = Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+    const pens = [];
+    const blocked = (a, b) => fs.segs.has(segKey([a, b]));
+    for (let r0 = 0; r0 < ROWS; r0++) for (let c0 = 0; c0 < COLS; c0++) {
+        if (id[r0][c0] >= 0) continue;
+        const cells = [], q = [[r0, c0]];
+        id[r0][c0] = pens.length;
+        while (q.length) {
+            const [r, c] = q.shift();
+            cells.push([r, c]);
+            const nbrs = [
+                [r - 1, c, [r, c], [r, c + 1]],
+                [r + 1, c, [r + 1, c], [r + 1, c + 1]],
+                [r, c - 1, [r, c], [r + 1, c]],
+                [r, c + 1, [r, c + 1], [r + 1, c + 1]],
+            ];
+            for (const [nr, nc, p1, p2] of nbrs) {
+                if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || id[nr][nc] >= 0) continue;
+                if (blocked(p1, p2)) continue;
+                id[nr][nc] = pens.length;
+                q.push([nr, nc]);
+            }
+        }
+        pens.push({ cells });
+    }
+    return { pens, id };
+}
+
+function scoreGame() {
+    const fs = fenceState();
+    const { pens, id } = computePens(fs);
+    for (const pen of pens) {
+        const inPen = new Set(pen.cells.map(([r, c]) => `${r},${c}`));
+        pen.buckets = game.buckets.map((b, i) => (inPen.has(b.join(',')) ? i + 1 : 0)).filter(Boolean);
+        pen.counts = [0, 0, 0, 0];
+        for (const cell of inPen) if (cell in ANIMAL_LAYOUT) pen.counts[ANIMAL_LAYOUT[cell]]++;
+        const total = pen.counts.reduce((a, b) => a + b, 0);
+        if (pen.buckets.length === 0) {
+            pen.points = 0; pen.method = 'No bucket';
+        } else if (pen.buckets.length > 1) {
+            pen.points = total; pen.method = `${pen.buckets.length} buckets: 1 per animal`;
+        } else {
+            const most = Math.max(...pen.counts);
+            const kinds = pen.counts.filter(n => n > 0).length;
+            const same = SAME_SCORE[Math.min(most, 4)];
+            const variety = VARIETY_SCORE[kinds];
+            if (total === 0) { pen.points = 0; pen.method = 'No animals'; }
+            else if (same >= variety) {
+                const t = pen.counts.indexOf(most);
+                pen.points = same; pen.method = `Same type: ${most} ${ANIMALS[t].e}`;
+            } else {
+                pen.points = variety; pen.method = `Variety: ${kinds} types`;
+            }
+        }
+    }
+    const bucketPens = pens.filter(p => p.buckets.length).sort((a, b) => a.buckets[0] - b.buckets[0]);
+    const PALETTE = ['#f6c85f', '#8fd0e8', '#f4a3a8', '#b9a5e6', '#9ee0b0', '#f7b37a', '#a7c7f2'];
+    bucketPens.forEach((p, i) => { p.color = PALETTE[i % PALETTE.length]; });
+    pens.filter(p => !p.buckets.length).forEach(p => { p.color = null; });
+    const total = pens.reduce((s, p) => s + p.points, 0);
+    return { pens, bucketPens, id, total };
+}
+
+const titleFor = score => TITLES.find(t => score >= t.min).name;
+
+// ================= DOM helpers =================
+const $ = sel => document.querySelector(sel);
+const canvas = $('#board');
+const ctx = canvas.getContext('2d');
+let geo = { s: 50, m: 25, W: 350, H: 400 };
+let dpr = 1;
+
+const PIPS = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+function dieHTML(v, cls = '') {
+    let h = `<div class="die ${cls}" role="img" aria-label="Die showing ${v}">`;
+    for (let i = 1; i <= 9; i++) h += `<span class="${PIPS[v].includes(i) ? 'pip' : ''}"></span>`;
+    return h + '</div>';
+}
+
+function shapeSVG(shape) {
+    let minR = 0, maxR = 0, minC = 0, maxC = 0;
+    shape.forEach(s => s.forEach(([r, c]) => {
+        minR = Math.min(minR, r); maxR = Math.max(maxR, r); minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+    }));
+    const span = 2.8;
+    const cy = (minR + maxR) / 2, cx = (minC + maxC) / 2;
+    const x0 = cx - span / 2, y0 = cy - span / 2;
+    let h = `<svg viewBox="${x0} ${y0} ${span} ${span}" aria-hidden="true">`;
+    for (let r = Math.ceil(y0); r <= y0 + span; r++) for (let c = Math.ceil(x0); c <= x0 + span; c++) {
+        h += `<circle cx="${c}" cy="${r}" r=".055" fill="#d2c6a8"/>`;
+    }
+    const posts = new Set();
+    for (const [[r1, c1], [r2, c2]] of shape) {
+        h += `<line x1="${c1}" y1="${r1}" x2="${c2}" y2="${r2}" stroke="#6b3f1c" stroke-width=".2" stroke-linecap="round"/>`;
+        posts.add(`${c1},${r1}`); posts.add(`${c2},${r2}`);
+    }
+    for (const p of posts) { const [c, r] = p.split(','); h += `<circle cx="${c}" cy="${r}" r=".1" fill="#3f240e"/>`; }
+    h += `<circle cx="0" cy="0" r=".2" fill="#e4572e" stroke="#fff" stroke-width=".07"/>`;
+    return h + '</svg>';
+}
+
+function toast(msg, type = '') {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.className = `toast ${type}`; }, 2600);
+}
+
+function openModal(id) { $('#' + id).classList.add('open'); const f = $('#' + id).querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+function closeModal(id) { $('#' + id).classList.remove('open'); }
+function closeAllModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+
+// ================= Rendering =================
+function render() {
+    renderHeader();
+    renderRoll();
+    renderChart();
+    renderActionBar();
+    drawBoard();
+    save();
+}
+
+function renderHeader() {
+    const t = Math.min(game.turn, TURNS);
+    $('#turnLabel').textContent = game.phase === 'over' ? 'Game over' : `Turn ${t} of ${TURNS}`;
+    let p = '';
+    for (let i = 1; i <= TURNS; i++) p += `<i class="${i < game.turn ? 'done' : i === game.turn ? 'now' : ''}"></i>`;
+    $('#progress').innerHTML = p;
+    const { total } = scoreGame();
+    $('#scorePill').textContent = `Score ${total}`;
+    const showing = ui.showPens || game.phase === 'over';
+    $('#scorePill').setAttribute('aria-pressed', String(showing));
+    $('#pensToggle').setAttribute('aria-pressed', String(showing));
+    $('#pensToggle').textContent = showing ? 'Hide pens' : 'Show pens';
+}
+
+function renderRoll() {
+    const diceEl = $('#dice');
+    const choices = $('#choices');
+    const doublesEl = $('#doubles');
+    const rollText = $('#rollText');
+
+    if (game.phase === 'over') {
+        diceEl.innerHTML = '';
+        const { total } = scoreGame();
+        rollText.innerHTML = `<strong>All 12 turns are complete.</strong><br>Final score ${total}: ${titleFor(total)}.`;
+        doublesEl.hidden = true;
+        choices.innerHTML = `<div class="btn-row"><button class="btn secondary" data-action="results">See results</button><button class="btn primary" data-action="new">Play again</button></div>`;
+        return;
+    }
+
+    const [orig1, orig2] = game.rolls[game.turn - 1];
+    const [d1, d2] = currentDice();
+    diceEl.innerHTML = dieHTML(d1) + dieHTML(d2, game.override != null ? 'changed' : '');
+    if (ui.lastTurnShown !== game.turn) {
+        ui.lastTurnShown = game.turn;
+        diceEl.classList.remove('rolling'); void diceEl.offsetWidth; diceEl.classList.add('rolling');
+    }
+
+    const o = options();
+    if (o.mode === 'dice') {
+        const combos = [...new Set([`${d1} · ${parityOf(d2)}`, `${d2} · ${parityOf(d1)}`])];
+        rollText.innerHTML = `<strong>You rolled ${d1} and ${d2}.</strong><br>${combos.map(c => `<span class="chip">${c}</span>`).join('')}`;
+    } else {
+        rollText.innerHTML = `<strong>You rolled ${d1} and ${d2}. Wild roll.</strong><br>All columns for both numbers are crossed out, so you may turn both dice to any number. Choose any piece in an unused column.`;
+    }
+
+    if (isDoublesRoll() && game.phase === 'play') {
+        doublesEl.hidden = false;
+        let btns = '';
+        for (let v = 1; v <= 6; v++) {
+            const on = (game.override ?? orig2) === v;
+            btns += `<button data-face="${v}" aria-pressed="${on}" aria-label="Change second die to ${v}">${v}</button>`;
+        }
+        doublesEl.innerHTML = `<strong>Doubles.</strong> You may change one die to any number.<div class="face-row">${btns}</div>`;
+    } else {
+        doublesEl.hidden = true;
+        doublesEl.innerHTML = '';
+    }
+
+    const fs = fenceState();
+    const card = (key, kind) => {
+        const { col, par, v } = parseKey(key);
+        const room = validAnchors(key, fs).length > 0;
+        const sel = game.selected === key && game.selectedSrc === kind;
+        return `<button class="piece ${kind}${sel ? ' selected' : ''}${room ? '' : ' noroom'}" data-key="${key}" data-src="${kind}" aria-pressed="${sel}"
+            aria-label="Fence ${col}${v} ${par}${room ? '' : ', no space on the board'}">${shapeSVG(shapeOf(key))}
+            <span class="pl"><b>${col}${v}</b> ${par.toLowerCase()}</span>${room ? '' : '<span class="nr">no space</span>'}</button>`;
+    };
+
+    let h = '';
+    if (game.phase === 'eliminate') {
+        h = `<p class="empty-note">Cross off an unused column to finish this turn.</p>
+             <div class="btn-row"><button class="btn danger" data-action="elim">Choose a column to cross off</button></div>`;
+    } else {
+        h += `<div class="group-label">${o.mode === 'dice' ? 'From your roll' : 'Any unused column'} <small>Crosses out its column</small></div>`;
+        h += `<div class="tray">${o.roll.map(k => card(k, 'roll')).join('')}</div>`;
+        h += `<div class="group-label">Special rule <small>First column, then cross off any column</small></div>`;
+        h += `<div class="tray">${o.alt.map(k => card(k, 'alt')).join('')}</div>`;
+    }
+    choices.innerHTML = h;
+}
+
+function renderChart() {
+    const chart = $('#chart');
+    const play = game.phase === 'play';
+    const o = play ? options() : { roll: [], alt: [], mode: 'dice' };
+    const dice = game.phase === 'over' ? [] : currentDice();
+    let h = '';
+    for (const block of [[1, 2, 3], [4, 5, 6]]) {
+        const cols = block.flatMap(c => VARIANTS.map(v => [c, v]));
+        h += '<div class="rlab"></div>';
+        for (const [c, v] of cols) {
+            const st = game.status[pieceKey(c, 'Odd', v)];
+            h += `<div class="ch${dice.includes(c) ? ' hot' : ''}${st ? ' gone' : ''}">${dieHTML(c, 'mini')}<span>${c}${v}</span></div>`;
+        }
+        for (const p of PARITIES) {
+            h += `<div class="rlab">${p}</div>`;
+            for (const [c, v] of cols) {
+                const key = pieceKey(c, p, v);
+                const st = game.status[key];
+                const isRoll = o.roll.includes(key), isAlt = o.alt.includes(key);
+                const cls = ['cell'];
+                if (st === 'used') cls.push('used');
+                if (st === 'elim') cls.push('elim');
+                if (isRoll) cls.push('pick');
+                else if (isAlt) cls.push('altpick');
+                if (!isRoll && !isAlt && !st) cls.push('dim');
+                if (game.selected === key) cls.push('sel');
+                const state = st === 'used' ? ', used' : st === 'elim' ? ', crossed off' : '';
+                h += `<button class="${cls.join(' ')}" data-key="${key}" aria-label="Fence ${c}${v} ${p}${state}">${shapeSVG(shapeOf(key))}</button>`;
+            }
+        }
+    }
+    chart.innerHTML = h;
+}
+
+function renderActionBar() {
+    const status = $('#status');
+    const main = $('#mainBtn');
+    const undoBtn = $('#undoBtn');
+    undoBtn.disabled = history.length === 0;
+    main.classList.remove('pulse');
+    const touch = ui.pointer !== 'mouse';
+
+    if (game.phase === 'over') {
+        const { total } = scoreGame();
+        status.innerHTML = `Final score ${total}<small>${titleFor(total)}</small>`;
+        main.textContent = 'Results'; main.disabled = false; main.dataset.mode = 'results';
+        return;
+    }
+    if (game.phase === 'eliminate') {
+        status.innerHTML = `Cross off an unused column<small>This finishes turn ${game.turn}.</small>`;
+        main.textContent = 'Choose'; main.disabled = false; main.dataset.mode = 'elim';
+        return;
+    }
+    main.textContent = 'Place fence'; main.dataset.mode = 'place';
+    const sel = game.selected;
+    if (!sel) {
+        status.innerHTML = `Choose a fence piece<small>Green pieces match your roll. Blue pieces use the special rule.</small>`;
+        main.disabled = true;
+    } else if (ui.pending) {
+        const { col, v } = parseKey(sel);
+        status.innerHTML = `Place ${col}${v} here?<small>${touch ? 'Tap the same post again or press Place fence.' : 'Click again or press Place fence.'}</small>`;
+        main.disabled = false; main.classList.add('pulse');
+    } else {
+        const { col, par, v } = parseKey(sel);
+        status.innerHTML = `${col}${v} ${par.toLowerCase()} selected<small>${touch ? 'Tap' : 'Click'} a green post on the board.</small>`;
+        main.disabled = true;
+    }
+}
+
+// ---------- Board drawing ----------
+function sizeBoard() {
+    const wrap = $('#boardWrap');
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    let W = Math.min(wrap.clientWidth, 640);
+    if (window.innerWidth >= 900) W = Math.min(W, Math.max(360, (window.innerHeight - 250) * 7 / 8));
+    W = Math.floor(W);
+    const s = W / 7;
+    const H = Math.round(s * 8);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    geo = { s, m: s / 2, W, H };
+}
+
+function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}
+
+function drawBucket(cx, cy, s, n) {
+    const w = s * 0.5, h = s * 0.42;
+    const top = cy - h * 0.45, bot = cy + h * 0.55;
+    ctx.save();
+    ctx.lineWidth = Math.max(1.5, s * 0.03);
+    ctx.strokeStyle = '#1f5f96';
+    ctx.beginPath();
+    ctx.arc(cx, top, w * 0.42, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, top);
+    ctx.lineTo(cx + w / 2, top);
+    ctx.lineTo(cx + w * 0.36, bot);
+    ctx.lineTo(cx - w * 0.36, bot);
+    ctx.closePath();
+    ctx.fillStyle = '#3d8fd1';
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx, top, w / 2, h * 0.12, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#9fd0f5';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = `800 ${s * 0.24}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), cx, cy + h * 0.12);
+    ctx.restore();
+}
+
+function strokeSegs(segs, X, Y, color, width, progress = 1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const [[r1, c1], [r2, c2]] of segs) {
+        ctx.moveTo(X(c1), Y(r1));
+        ctx.lineTo(X(c1 + (c2 - c1) * progress), Y(r1 + (r2 - r1) * progress));
+    }
+    ctx.stroke();
+}
+
+function drawFences(segs, X, Y, s, progress = 1) {
+    strokeSegs(segs, X, Y, '#5a3314', s * 0.13, progress);
+    strokeSegs(segs, X, Y, '#a46a35', s * 0.045, progress);
+}
+
+function drawBoard() {
+    if (!game) return;
+    const { s, m, W, H } = geo;
+    const X = c => m + c * s, Y = r => m + r * s;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // Ground around the field
+    roundRect(0, 0, W, H, 12);
+    ctx.fillStyle = '#e2d6b5';
+    ctx.fill();
+
+    // Field
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        ctx.fillStyle = (r + c) % 2 ? '#c4e09b' : '#bad98e';
+        ctx.fillRect(X(c), Y(r), s, s);
+    }
+
+    const showPens = ui.showPens || game.phase === 'over';
+    const scored = scoreGame();
+    if (showPens) {
+        for (const pen of scored.pens) {
+            ctx.fillStyle = pen.color ? pen.color + 'b0' : 'rgba(120,110,90,.35)';
+            for (const [r, c] of pen.cells) ctx.fillRect(X(c), Y(r), s, s);
+        }
+    }
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(60, 90, 30, .18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let r = 1; r < ROWS; r++) { ctx.moveTo(X(0), Y(r)); ctx.lineTo(X(COLS), Y(r)); }
+    for (let c = 1; c < COLS; c++) { ctx.moveTo(X(c), Y(0)); ctx.lineTo(X(c), Y(ROWS)); }
+    ctx.stroke();
+
+    // Animals
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `${s * 0.56}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    for (const pos in ANIMAL_LAYOUT) {
+        const [r, c] = pos.split(',').map(Number);
+        ctx.fillText(ANIMALS[ANIMAL_LAYOUT[pos]].e, X(c) + s / 2, Y(r) + s / 2 + s * 0.03);
+    }
+
+    // E and O marks on the bucket squares that did not get a bucket, as on the printed sheet
+    ctx.fillStyle = 'rgba(60, 70, 40, .45)';
+    ctx.font = `700 ${s * 0.18}px system-ui, sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    BUCKET_E_O_LOCATIONS.forEach(([e, o], r) => {
+        for (const [c, mark] of [[e, 'E'], [o, 'O']]) {
+            if (game.buckets[r][1] !== c) ctx.fillText(mark, X(c + 1) - s * 0.07, Y(r + 1) - s * 0.04);
+        }
+    });
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Buckets
+    game.buckets.forEach(([r, c], i) => drawBucket(X(c) + s / 2, Y(r) + s / 2, s, i + 1));
+
+    // Empty posts
+    ctx.fillStyle = 'rgba(70, 50, 20, .28)';
+    for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) {
+        ctx.beginPath(); ctx.arc(X(c), Y(r), s * 0.035, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Highlight the most recent piece
+    const last = game.placed[game.placed.length - 1];
+    if (last && game.phase !== 'over') strokeSegs(last.segs, X, Y, 'rgba(240, 180, 41, .55)', s * 0.28);
+
+    // Fences
+    const now = performance.now();
+    let animating = false;
+    drawFences(BOUNDARY, X, Y, s);
+    game.placed.forEach((p, i) => {
+        let prog = 1;
+        if (ui.anim && ui.anim.index === i) {
+            prog = Math.min(1, (now - ui.anim.t0) / 260);
+            if (prog < 1) animating = true; else ui.anim = null;
+        }
+        drawFences(p.segs, X, Y, s, prog);
+    });
+    // Fence posts
+    const posts = new Set();
+    BOUNDARY.concat(...game.placed.map(p => p.segs)).forEach(([a, b]) => { posts.add(a.join(',')); posts.add(b.join(',')); });
+    ctx.fillStyle = '#3f240e';
+    for (const p of posts) {
+        const [r, c] = p.split(',').map(Number);
+        ctx.beginPath(); ctx.arc(X(c), Y(r), s * 0.075, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Legal anchor posts and ghost preview
+    if (game.phase === 'play' && game.selected) {
+        const fs = fenceState();
+        const anchors = validAnchors(game.selected, fs);
+        for (const [r, c] of anchors) {
+            ctx.beginPath();
+            ctx.arc(X(c), Y(r), s * 0.12, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(47, 125, 58, .9)';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+        }
+        const a = ui.pending || ui.hover;
+        if (a) {
+            const segs = translate(shapeOf(game.selected), a);
+            const ok = checkPlacement(segs, fs).ok;
+            strokeSegs(segs, X, Y, ok ? 'rgba(35, 105, 45, .85)' : 'rgba(194, 65, 45, .8)', s * 0.13);
+            strokeSegs(segs, X, Y, ok ? 'rgba(200, 240, 190, .9)' : 'rgba(255, 215, 205, .9)', s * 0.04);
+            ctx.beginPath();
+            ctx.arc(X(a[1]), Y(a[0]), s * 0.16, 0, Math.PI * 2);
+            ctx.fillStyle = '#e4572e';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+        }
+    }
+
+    // Pen score badges
+    if (showPens) {
+        for (const pen of scored.bucketPens) {
+            const [br, bc] = game.buckets[pen.buckets[0] - 1];
+            const text = `+${pen.points}`;
+            ctx.font = `800 ${s * 0.22}px system-ui, sans-serif`;
+            const tw = ctx.measureText(text).width + s * 0.16;
+            const bh = s * 0.3;
+            const bx = X(bc + 1) - tw - s * 0.04, by = Y(br) + s * 0.04;
+            roundRect(bx, by, tw, bh, bh / 2);
+            ctx.fillStyle = 'rgba(45, 42, 36, .9)';
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, bx + tw / 2, by + bh / 2 + 1);
+        }
+    }
+
+    if (animating) requestAnimationFrame(drawBoard);
+}
+
+// ---------- Board input ----------
+function hitTest(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const c = Math.round((x - geo.m) / geo.s), r = Math.round((y - geo.m) / geo.s);
+    return [Math.max(0, Math.min(ROWS, r)), Math.max(0, Math.min(COLS, c))];
+}
+const samePt = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+document.addEventListener('pointerdown', e => { ui.pointer = e.pointerType || 'mouse'; }, true);
+canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || game.phase !== 'play' || !game.selected) return;
+    const a = hitTest(e);
+    if (!samePt(a, ui.hover)) { ui.hover = a; drawBoard(); }
+});
+canvas.addEventListener('pointerleave', () => { if (ui.hover) { ui.hover = null; drawBoard(); } });
+canvas.addEventListener('click', e => {
+    if (game.phase === 'over') { openResults(); return; }
+    if (game.phase === 'eliminate') { openElim(); return; }
+    if (!game.selected) { toast('Choose a fence piece first.', 'warn'); return; }
+    const a = hitTest(e);
+    const res = checkPlacement(translate(shapeOf(game.selected), a), fenceState());
+    if (!res.ok) {
+        toast(res.reason, 'warn');
+        ui.pending = null;
+        renderActionBar(); drawBoard();
+        return;
+    }
+    if (ui.pointer === 'mouse' || samePt(ui.pending, a)) {
+        placeAt(a);
+    } else {
+        ui.pending = a;
+        renderActionBar(); drawBoard();
+    }
+});
+
+// ---------- Choosing pieces and dice ----------
+document.addEventListener('click', e => {
+    const pieceBtn = e.target.closest('[data-key]');
+    if (pieceBtn) {
+        if (game.phase !== 'play') return;
+        const key = pieceBtn.dataset.key;
+        const src = pieceBtn.dataset.src || sourceFor(key);
+        if (!src || !selectable().includes(key)) {
+            const st = game.status[key];
+            toast(st ? `Column ${parseKey(key).col}${parseKey(key).v} is crossed out.` : 'That piece does not match your roll.', 'warn');
+            return;
+        }
+        if (!validAnchors(key, fenceState()).length) { toast('That piece does not fit anywhere on the board right now.', 'warn'); return; }
+        game.selected = key;
+        game.selectedSrc = src;
+        ui.pending = null;
+        render();
+        if (pieceBtn.classList.contains('piece') && ui.pointer !== 'mouse' && window.innerWidth < 900) {
+            const r = canvas.getBoundingClientRect();
+            const barTop = window.innerHeight - $('.actionbar').offsetHeight;
+            if (r.bottom > barTop) window.scrollBy({ top: Math.min(r.top - 64, r.bottom - barTop + 8), behavior: 'smooth' });
+        }
+        return;
+    }
+    const face = e.target.closest('[data-face]');
+    if (face) {
+        const v = +face.dataset.face;
+        const orig = game.rolls[game.turn - 1][1];
+        game.override = v === orig ? null : v;
+        ui.pending = null;
+        autoSelect();
+        render();
+        return;
+    }
+    const act = e.target.closest('[data-action]');
+    if (act) {
+        const a = act.dataset.action;
+        if (a === 'results') openResults();
+        if (a === 'new') requestNewGame();
+        if (a === 'elim') openElim();
+        return;
+    }
+    if (e.target.closest('[data-close]')) {
+        const modal = e.target.closest('.modal');
+        if (modal) closeModal(modal.id);
+        return;
+    }
+    if (e.target.classList.contains('modal') && e.target.id !== 'elimModal') closeModal(e.target.id);
+});
+
+$('#mainBtn').addEventListener('click', () => {
+    const mode = $('#mainBtn').dataset.mode;
+    if (mode === 'place' && ui.pending) placeAt(ui.pending);
+    else if (mode === 'elim') openElim();
+    else if (mode === 'results') openResults();
+});
+$('#undoBtn').addEventListener('click', undo);
+$('#elimUndo').addEventListener('click', undo);
+$('#helpBtn').addEventListener('click', () => openModal('rulesModal'));
+$('#newBtn').addEventListener('click', requestNewGame);
+$('#confirmNew').addEventListener('click', newGame);
+$('#playAgain').addEventListener('click', newGame);
+const togglePens = () => {
+    if (game.phase === 'over') return;
+    ui.showPens = !ui.showPens;
+    renderHeader(); drawBoard();
+};
+$('#scorePill').addEventListener('click', togglePens);
+$('#pensToggle').addEventListener('click', togglePens);
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.open').forEach(m => { if (m.id !== 'elimModal') closeModal(m.id); });
+        if (ui.pending) { ui.pending = null; renderActionBar(); drawBoard(); }
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
+
+function requestNewGame() {
+    const inProgress = game && game.phase !== 'over' && (game.placed.length > 0);
+    if (inProgress) openModal('confirmModal'); else newGame();
+}
+
+// ---------- Elimination sheet ----------
+function openElim() {
+    if (game.phase !== 'eliminate') return;
+    const allowed = new Set(eliminableTypes());
+    if (ui.elimChoice && !allowed.has(ui.elimChoice)) ui.elimChoice = null;
+    let h = '';
+    for (let c = 1; c <= 6; c++) for (const v of VARIANTS) {
+        const t = `${c}-${v}`;
+        const ok = allowed.has(t);
+        const pair = PARITIES.map(p => {
+            const key = pieceKey(c, p, v);
+            return `<span class="${game.status[key] ? 'x' : ''}" style="--x:${game.status[key] === 'elim' ? 'var(--red)' : '#6f6656'}">${shapeSVG(shapeOf(key))}</span>`;
+        }).join('');
+        h += `<button class="eb" data-elim="${t}" ${ok ? '' : 'disabled'} aria-pressed="${ui.elimChoice === t}" aria-label="Cross off column ${c}${v}${ok ? '' : ', already crossed out'}">
+                <b>${c}${v}</b><div class="pair">${pair}</div><small>odd · even</small></button>`;
+    }
+    $('#elimGrid').innerHTML = h;
+    const conf = $('#elimConfirm');
+    if (ui.elimChoice && allowed.has(ui.elimChoice)) {
+        const [c, v] = ui.elimChoice.split('-');
+        conf.disabled = false; conf.textContent = `Cross off ${c}${v}`;
+    } else {
+        ui.elimChoice = null;
+        conf.disabled = true; conf.textContent = 'Choose a column';
+    }
+    openModal('elimModal');
+}
+$('#elimGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-elim]');
+    if (!b || b.disabled) return;
+    ui.elimChoice = b.dataset.elim;
+    openElim();
+});
+$('#elimConfirm').addEventListener('click', () => { if (ui.elimChoice) eliminate(ui.elimChoice); });
+
+// ---------- Results ----------
+function openResults() {
+    if (game.phase !== 'over') return;
+    const sc = scoreGame();
+    const title = titleFor(sc.total);
+    let h = `<div class="final"><div class="big">${sc.total}</div><div class="rank">${title}</div></div>`;
+    h += '<div class="ladder">';
+    for (const t of [...TITLES].reverse()) {
+        const range = t.min === -Infinity ? 'Under 45' : `${t.min}+`;
+        h += `<div class="${t.name === title ? 'on' : ''}"><b>${t.name}</b>${range}</div>`;
+    }
+    h += '</div>';
+    h += '<table class="simple"><tr><th>Pen</th><th>Animals</th><th>Rule used</th><th class="num">Points</th></tr>';
+    for (const pen of sc.bucketPens) {
+        const animals = pen.counts.map((n, i) => (n ? `${n}${ANIMALS[i].e}` : '')).filter(Boolean).join(' ') || 'None';
+        h += `<tr><td><span class="swatch" style="background:${pen.color}"></span>Bucket ${pen.buckets.join(', ')}</td><td>${animals}</td><td>${pen.method}</td><td class="num"><b>${pen.points}</b></td></tr>`;
+    }
+    const lost = sc.pens.filter(p => !p.buckets.length).reduce((s, p) => s + p.counts.reduce((a, b) => a + b, 0), 0);
+    if (lost) h += `<tr><td><span class="swatch" style="background:#c9c1ad"></span>No bucket</td><td>${lost} animals</td><td>No bucket</td><td class="num">0</td></tr>`;
+    h += `<tr><td colspan="3"><b>Total</b></td><td class="num"><b>${sc.total}</b></td></tr></table>`;
+    $('#resultsBody').innerHTML = h;
+    openModal('resultsModal');
+}
+
+// ---------- Persistence ----------
+function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game, history })); } catch (err) { /* storage unavailable */ }
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (d && d.game && d.game.v === 3 && Array.isArray(d.game.rolls) && d.game.rolls.length === TURNS) {
+            game = d.game;
+            history = Array.isArray(d.history) ? d.history : [];
+            return true;
+        }
+    } catch (err) { /* corrupt save */ }
+    return false;
+}
+
+// ---------- Start ----------
+let resizeQueued = false;
+const onResize = () => {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => { resizeQueued = false; sizeBoard(); drawBoard(); });
+};
+new ResizeObserver(onResize).observe($('#boardWrap'));
+window.addEventListener('resize', onResize);
+
+if (window.matchMedia('(min-width: 900px)').matches) $('#chartCard').open = true;
+sizeBoard();
+if (load()) {
+    ui.lastTurnShown = game.turn;
+    if (game.phase === 'play') {
+        const o = options();
+        const ok = game.selected && ((game.selectedSrc === 'roll' && o.roll.includes(game.selected)) || (game.selectedSrc === 'alt' && o.alt.includes(game.selected)));
+        if (!ok) autoSelect();
+    }
+    render();
+    if (game.phase === 'eliminate') openElim();
+} else {
+    newGame();
+}
+try {
+    if (!localStorage.getItem('penpals.seenRules')) {
+        openModal('rulesModal');
+        localStorage.setItem('penpals.seenRules', '1');
+    }
+} catch (err) { /* storage unavailable */ }
+
+window.PenPals = { get game() { return game; }, get geo() { return geo; }, validAnchors: k => validAnchors(k, fenceState()), scoreGame };
+})();
+</script>
+</body>
+</html>
