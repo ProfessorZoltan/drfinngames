@@ -23,6 +23,15 @@ This repository holds browser versions of the games in *Dr. Finn's Book of Solo 
 
 - Banks: each bank scores 2 for its row and 2 for its column when that line contains all five features. The scoring example in the book (two banks in one qualifying row score 4, total 15) confirms this.
 - Houses: the app picks the row and column that score the most.
-- Parks of 5 or more trees score 6, the same as 4. The book lists scores only up to 4 trees. Not yet confirmed by the owner.
-- Game end: a tile counts as fitting if it fits with a power the player has not used yet.
+- Parks of 5 or more trees score 6, the same as 4. The book lists scores only up to 4 trees. Confirmed by the owner.
+- Game end: a tile counts as fitting if it fits with a power the player has not used yet. Confirmed by the owner.
 - Titles (from the owner): Mayor 35+, City Planner 30-34, Architect 25-29, Contractor under 25.
+
+## Word Wrap rule decisions
+
+- Shapes may be rotated and flipped. The rulebook example shows the four orientations of the zigzag shape.
+- "Adjacent" means sharing a side with a square of the previous shape.
+- If the shape cannot touch the previous shape, it may touch any earlier shape (rulebook). If it cannot touch any shape, the app lets it go anywhere that does not overlap. The rulebook does not cover this case.
+- Letters placed on earlier turns are fixed. Letters placed this turn can be moved until the player presses Next turn.
+- Word checking uses the 3- to 7-letter words of the npm package `word-list` 4.1.0 (MIT licence), embedded in the page in a prefix-coded block. A player can press "Count it" to score a word that is not in the list.
+- Titles (from the score sheet): You Cooked 115+, Lit 100-114, Sick 90-99, Mid under 90.

@@ -8,6 +8,7 @@ Browser versions of the solo roll-and-write games in *Dr. Finn's Book of Solo St
 |---|---|---|
 | My Perfect City | [`my-perfect-city/`](my-perfect-city/) | Complete |
 | Pen Pals | [`pen-pals/`](pen-pals/) | Complete |
+| Word Wrap | [`word-wrap/`](word-wrap/) | Complete |
 
 ## Structure
 
@@ -17,6 +18,8 @@ my-perfect-city/
   index.html        My Perfect City (single self-contained file)
 pen-pals/
   index.html        Pen Pals (single self-contained file)
+word-wrap/
+  index.html        Word Wrap (single self-contained file with an embedded word list)
 ```
 
 Each game is one self-contained `index.html` in its own folder. Games have no build step and no external dependencies. Open the file in a browser, or serve the repository root with any static web server:
