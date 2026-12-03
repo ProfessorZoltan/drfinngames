@@ -6,12 +6,15 @@ Browser versions of the solo roll-and-write games in *Dr. Finn's Book of Solo St
 
 | Game | Folder | Status |
 |---|---|---|
+| My Perfect City | [`my-perfect-city/`](my-perfect-city/) | Complete |
 | Pen Pals | [`pen-pals/`](pen-pals/) | Complete |
 
 ## Structure
 
 ```
 index.html          Landing page that links to every game
+my-perfect-city/
+  index.html        My Perfect City (single self-contained file)
 pen-pals/
   index.html        Pen Pals (single self-contained file)
 ```

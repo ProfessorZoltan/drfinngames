@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f4a6d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>My Perfect City</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏙️</text></svg>">
+<style>
+:root {
+    --bg: #f4eedf;
+    --panel: #fffdf8;
+    --ink: #2d2a24;
+    --muted: #6f6656;
+    --line: #e3d9c3;
+    --brand: #2f4a6d;
+    --brand-d: #223854;
+    --brand-l: #e2eaf4;
+    --amber: #f0b429;
+    --amber-l: #fff3d1;
+    --red: #c2412d;
+    --red-l: #fbe6e1;
+    --ok: #2f9e57;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 10, .08), 0 4px 14px rgba(60, 40, 10, .08);
+    --bar-h: 64px;
+
+    /* City feature colours */
+    --G: #cf3f2e; --G-l: #fde3dd;
+    --B: #b07a06; --B-l: #fff0c2;
+    --T: #2e8a3c; --T-l: #dbf1d4;
+    --H: #2c6db3; --H-l: #dbe9f9;
+    --A: #7a4bb5; --A-l: #ece1f8;
+    --Q: #5f5a50; --Q-l: #eee8da;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+svg.ic { display: block; }
+
+/* Feature colour classes */
+.f-G { --c: var(--G); --cl: var(--G-l); }
+.f-B { --c: var(--B); --cl: var(--B-l); }
+.f-T { --c: var(--T); --cl: var(--T-l); }
+.f-H { --c: var(--H); --cl: var(--H-l); }
+.f-A { --c: var(--A); --cl: var(--A-l); }
+.f-Q { --c: var(--Q); --cl: var(--Q-l); }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background: var(--brand); color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.brand { color: inherit; text-decoration: none; font-weight: 800; font-size: 1.15rem; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.turn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.turn-label { font-size: .8rem; font-weight: 600; opacity: .95; white-space: nowrap; }
+.progress { display: flex; gap: 2px; max-width: 320px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.progress i.done { background: #9fc3ea; }
+.progress i.now { background: var(--amber); }
+.pill {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 999px; padding: 6px 12px; color: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap;
+}
+.icon-btn {
+    min-width: 38px; height: 38px; border-radius: 10px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-weight: 700;
+}
+.icon-btn:hover, .pill:hover { background: rgba(255, 255, 255, .24); }
+@media (max-width: 480px) {
+    .brand .bt { display: none; }
+    .topbar { gap: 8px; }
+    .pill { padding: 6px 10px; }
+}
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1120px; margin: 0 auto; padding: 10px;
+    display: grid; gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "tiles" "board" "powers" "score" "sheet";
+}
+#boardCard { grid-area: board; }
+#tileCard { grid-area: tiles; }
+#powerCard { grid-area: powers; }
+#scoreCard { grid-area: score; }
+#sheetCard { grid-area: sheet; }
+.col { display: contents; }
+@media (min-width: 900px) {
+    .layout {
+        padding: 18px; gap: 16px;
+        grid-template-columns: minmax(0, 1fr) 400px;
+        grid-template-areas: none;
+        align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+}
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { font-size: 1rem; }
+.card-head small { color: var(--muted); font-size: .78rem; text-align: right; }
+
+/* ---------- Die and turn ---------- */
+.roll-row { display: flex; align-items: center; gap: 12px; }
+.die {
+    flex: none; width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid #d9cfb9;
+    box-shadow: 0 2px 0 #d9cfb9; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; gap: 1px;
+}
+.die span { display: flex; align-items: center; justify-content: center; }
+.die span.pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.die.mini { width: 20px; height: 20px; padding: 2px; border-radius: 5px; box-shadow: none; gap: 0; }
+.die.mini span.pip::after { width: 3.5px; height: 3.5px; }
+.die.wild { background: var(--amber-l); border-color: #e3c46c; box-shadow: 0 2px 0 #e3c46c; }
+.die.rolling { animation: roll .45s ease-out; }
+@keyframes roll {
+    0% { transform: rotate(-25deg) scale(.7); opacity: .2; }
+    60% { transform: rotate(8deg) scale(1.08); opacity: 1; }
+    100% { transform: none; }
+}
+.roll-text { flex: 1; min-width: 0; font-size: .9rem; color: var(--muted); }
+.roll-text strong { color: var(--ink); font-size: 1rem; }
+
+/* ---------- Board ---------- */
+#boardCard { padding: 10px; }
+.board-wrap { display: flex; justify-content: center; }
+.board {
+    width: min(100%, 520px, max(300px, calc(100dvh - 350px))); aspect-ratio: 1;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 2px;
+    background: #d6ccb6; border: 5px solid #2b3245; border-radius: 10px; overflow: hidden;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.cell {
+    position: relative; border: none; margin: 0; padding: 0; background: #fffdf8;
+    display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0;
+    transition: background .12s, opacity .15s;
+}
+.cell > svg { width: 70%; height: 70%; pointer-events: none; color: var(--c); }
+.cell.filled { background: var(--cl); }
+.cell.filled::before {
+    content: ""; position: absolute; inset: 3px; border-radius: 6px; border: 2px solid var(--c); opacity: .55; pointer-events: none;
+}
+.cell.can { background: #f1f6fc; }
+.cell.can::after {
+    content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #a9c1de; pointer-events: none;
+}
+.cell.pv { background: var(--cl); }
+.cell.pv > svg { opacity: .8; }
+.cell.pv::after { content: ""; position: absolute; inset: 0; pointer-events: none; width: auto; height: auto; border-radius: 0; background: none; }
+.cell.pv.ok::after { box-shadow: inset 0 0 0 3px var(--ok); }
+.cell.pv.bad::after { box-shadow: inset 0 0 0 3px var(--red); background: rgba(194, 65, 45, .18); }
+.cell.pv.ok.qq > svg { animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.cell.pop > svg { animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+.board.hl .cell:not(.hl):not(.hl2) { opacity: .3; }
+.board.hl .cell.hl2:not(.hl) { opacity: .7; }
+.cell.hl2 { background: var(--amber-l); }
+.cell.hl::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--amber); pointer-events: none; }
+.badge {
+    position: absolute; top: 2px; right: 2px; z-index: 1; pointer-events: none;
+    font-size: .68rem; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 6px;
+    background: var(--ink); color: #fff;
+}
+.badge.neg { background: var(--red); }
+.board-foot { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 8px; font-size: .78rem; color: var(--muted); }
+.board-foot span { display: inline-flex; align-items: center; gap: 4px; }
+.board-foot .sq { width: 20px; height: 20px; }
+
+/* ---------- Tiles ---------- */
+.tile { display: grid; gap: 2px; }
+.sq {
+    width: var(--s, 26px); height: var(--s, 26px); border-radius: 5px;
+    background: var(--cl); border: 1.5px solid var(--c); color: var(--c);
+    display: flex; align-items: center; justify-content: center;
+}
+.sq svg { width: 78%; height: 78%; }
+.options {
+    display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: thin;
+    margin: 10px -12px 0; padding: 2px 12px 6px; scroll-padding: 12px;
+}
+.opt {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px;
+    flex: none; min-width: 76px; min-height: 76px; padding: 8px 8px 6px; border-radius: 12px; border: 2px solid var(--line); background: #fff;
+    transition: transform .08s ease, border-color .15s, background .15s;
+}
+.opt:active { transform: scale(.96); }
+.opt .tile-box { flex: 1; display: flex; align-items: center; justify-content: center; }
+.opt .meta { display: flex; align-items: center; gap: 4px; font-size: .68rem; font-weight: 700; color: var(--muted); }
+.opt.sel { border-color: var(--brand); background: var(--brand-l); box-shadow: 0 0 0 3px rgba(47, 74, 109, .25); }
+.opt.needp .meta em { font-style: normal; color: #8a5a00; background: var(--amber-l); border-radius: 6px; padding: 0 4px; }
+.opt:disabled { opacity: .4; border-style: dashed; cursor: not-allowed; }
+.opt:disabled .meta em { font-style: normal; color: var(--red); background: var(--red-l); border-radius: 6px; padding: 0 4px; }
+.group-label { display: none; }
+@media (min-width: 900px) {
+    .options { flex-wrap: wrap; overflow: visible; margin: 12px 0 0; padding: 0; }
+    .opt { --s: 30px; }
+    .group-label { width: 100%; font-size: .78rem; font-weight: 700; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+    .group-label:first-child { margin-top: 0; }
+}
+
+.tools-label { font-size: .78rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.tools-label span { font-weight: 500; }
+.powers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pw {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; min-height: 58px;
+    border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: .74rem; font-weight: 700; line-height: 1.15; text-align: center;
+}
+.pw svg { width: 22px; height: 22px; color: var(--brand); }
+.pw small { font-weight: 500; color: var(--muted); font-size: .66rem; }
+.pw[aria-pressed="true"] { border-color: var(--amber); background: var(--amber-l); box-shadow: 0 0 0 3px rgba(240, 180, 41, .3); }
+.pw:disabled { opacity: .45; cursor: not-allowed; }
+.pw.used { text-decoration: line-through; }
+.pw.used small { text-decoration: none; }
+.pick { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--amber-l); border: 1px solid #f2d68a; font-size: .85rem; }
+.pick p { margin: 0 0 6px; }
+.pick-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pick-row button {
+    width: 46px; height: 46px; padding: 0; border-radius: 10px; background: var(--cl); border: 2px solid var(--c); color: var(--c);
+    display: flex; align-items: center; justify-content: center;
+}
+.pick-row button svg { width: 28px; height: 28px; }
+.pick-row button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.droppad .tile { --s: 44px; }
+.droppad .sq { position: relative; padding: 0; }
+.droppad .sq:disabled { cursor: not-allowed; opacity: .55; }
+.droppad .sq.gone { opacity: .35; }
+.droppad .sq.gone::after {
+    content: ""; position: absolute; inset: 4px; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 2px), var(--red) calc(50% - 2px), var(--red) calc(50% + 2px), transparent calc(50% + 2px)),
+        linear-gradient(to bottom right, transparent calc(50% - 2px), var(--red) calc(50% - 2px), var(--red) calc(50% + 2px), transparent calc(50% + 2px));
+}
+
+/* ---------- Score ---------- */
+.srows { display: flex; flex-direction: column; gap: 4px; }
+.srow {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 6px 8px; border-radius: 10px; border: 1.5px solid transparent; background: transparent; min-height: 44px;
+}
+.srow:hover { background: #f6f1e6; }
+.srow[aria-pressed="true"] { border-color: var(--amber); background: var(--amber-l); }
+.srow .sq { --s: 30px; flex: none; }
+.srow .sq.empty { background: #fff; border: 1.5px dashed #b9ae95; color: var(--muted); font-weight: 800; font-size: .9rem; }
+.srow .sn { flex: 1; min-width: 0; font-weight: 700; font-size: .9rem; }
+.srow .sn small { display: block; font-weight: 500; color: var(--muted); font-size: .76rem; }
+.srow b { font-size: 1.1rem; min-width: 2.2em; text-align: right; }
+.srow b.neg { color: var(--red); }
+.stotal { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 2px solid var(--line); margin-top: 6px; padding: 8px 8px 0; }
+.stotal .tt { font-weight: 800; }
+.stotal .tt small { display: block; font-weight: 600; color: var(--muted); font-size: .78rem; }
+.stotal b { font-size: 1.5rem; }
+.hint { font-size: .76rem; color: var(--muted); margin: 8px 2px 0; }
+
+/* ---------- Tile sheet ---------- */
+#sheetCard summary {
+    cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center;
+}
+#sheetCard summary::-webkit-details-marker { display: none; }
+#sheetCard summary::after { content: "Show"; font-size: .8rem; font-weight: 600; color: var(--brand); }
+#sheetCard[open] summary::after { content: "Hide"; }
+.sheet-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.scol { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px; border-radius: 10px; background: #f6f1e6; }
+.scol.hot { background: var(--amber-l); box-shadow: inset 0 0 0 2px #f2d68a; }
+.scol .tile { --s: 14px; gap: 1px; }
+.scol .sq { border-width: 1px; border-radius: 3px; }
+.st { position: relative; padding: 3px; border: none; background: transparent; border-radius: 6px; min-height: 30px; display: flex; align-items: center; justify-content: center; }
+.st.can { background: #fff; box-shadow: 0 0 0 1.5px #a9c1de; }
+.st.sel { background: var(--brand-l); box-shadow: 0 0 0 2px var(--brand); }
+.st.used { opacity: .4; cursor: default; }
+.st.used::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #6f6656 calc(50% - 1px), #6f6656 calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), #6f6656 calc(50% - 1px), #6f6656 calc(50% + 1px), transparent calc(50% + 1px));
+}
+.sheet-key { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: .75rem; color: var(--muted); }
+.sheet-key span { display: inline-flex; align-items: center; gap: 5px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+/* ---------- Action bar ---------- */
+.actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    background: rgba(255, 253, 248, .97); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.ab-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.status { flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; }
+.status small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+.status.bad small { color: var(--red); font-weight: 600; }
+.btn {
+    border: none; border-radius: 12px; padding: 0 16px; height: 48px; font-weight: 700; white-space: nowrap;
+}
+.btn.primary { background: var(--brand); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--brand-d); }
+.btn.secondary { background: #fff; border: 1px solid var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #f6f1e6; }
+.btn.danger { background: var(--red); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.pulse:not(:disabled) { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 74, 109, .45); } 50% { box-shadow: 0 0 0 6px rgba(47, 74, 109, 0); } }
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; bottom: calc(var(--bar-h) + 22px + env(safe-area-inset-bottom)); z-index: 60;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 480px); width: max-content;
+    padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600;
+    background: #2d2a24; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal.open ~ .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+.toast.warn { background: var(--red); }
+.toast.good { background: var(--brand-d); }
+
+/* ---------- Modals ---------- */
+.modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(30, 24, 14, .45);
+}
+.modal.open { display: flex; animation: fade .18s ease-out; }
+.sheet {
+    background: var(--panel); width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: up .22s ease-out;
+}
+@media (min-width: 640px) {
+    .modal { align-items: center; padding: 20px; }
+    .sheet { border-radius: 18px; padding: 22px; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(30px); opacity: .5; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 1.25rem; }
+.close-x { border: none; background: #f1ead9; border-radius: 10px; width: 36px; height: 36px; font-size: 1.1rem; flex: none; }
+.sheet p { margin: 6px 0; }
+.sheet h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sheet ol, .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet li { margin: 4px 0; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+table.simple { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0; }
+table.simple th, table.simple td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: middle; }
+table.simple th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+table.simple td.num, table.simple th.num { text-align: right; }
+table.simple .sq { --s: 24px; display: inline-flex; vertical-align: middle; margin-right: 6px; }
+.feat-name { display: flex; align-items: center; font-weight: 600; }
+.wild-big { display: flex; justify-content: center; margin: 8px 0 4px; }
+.wild-big .tile { --s: 40px; }
+.wild-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.wild-choices button {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; min-height: 72px;
+    border-radius: 12px; border: 2px solid var(--c); background: var(--cl); color: var(--c); font-size: .72rem; font-weight: 700;
+}
+.wild-choices button svg { width: 30px; height: 30px; }
+.wild-choices button span { color: var(--ink); }
+
+.final { text-align: center; padding: 8px 0 4px; }
+.final .big { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--brand); }
+.final .rank { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+.final .why { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.ladder div { text-align: center; border-radius: 10px; padding: 6px 2px; background: #f3ecdc; font-size: .78rem; color: var(--muted); }
+.ladder div b { display: block; font-size: .85rem; color: var(--ink); }
+.ladder div.on { background: var(--brand); color: #dfe8f3; }
+.ladder div.on b { color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Icon set. Each city feature has a distinct shape and colour. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-G" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 13.6V3.4"/><path d="M12 3.4h6.6v4.4H12z" fill="currentColor" fill-opacity=".35"/><path d="M4.4 20.6a7.6 7 0 0 1 15.2 0z" fill="currentColor" fill-opacity=".35"/></g></symbol>
+        <symbol id="i-B" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.9"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="800" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif" fill="currentColor">$</text></symbol>
+        <symbol id="i-T" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.4 7 9h3l-4.3 5.3h3.7L5 19.6h14l-4.4-5.3h3.7L14 9h3z" fill="currentColor" fill-opacity=".35"/><path d="M12 19.6V22"/></g></symbol>
+        <symbol id="i-H" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M3.8 11.4 12 4l8.2 7.4v9.2H3.8z" fill="currentColor" fill-opacity=".3"/><path d="M10.2 20.6v-5.2h3.6v5.2"/></g></symbol>
+        <symbol id="i-A" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="5.4" y="2.4" width="13.2" height="19.2" rx="1" fill="currentColor" fill-opacity=".25"/><path d="M9.8 2.4v15.6M14.2 2.4v15.6M5.4 6.3h13.2M5.4 10.2h13.2M5.4 14.1h13.2M5.4 18h13.2"/></g></symbol>
+        <symbol id="i-Q" viewBox="0 0 24 24"><text x="12" y="18.4" text-anchor="middle" font-size="19" font-weight="800" font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif" fill="currentColor">?</text></symbol>
+        <symbol id="p-fv" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6.5 3.5h11L12 10z"/><path d="M6.5 20.5h11L12 14z"/><path d="M3 12h18" stroke-dasharray="1.6 2"/></g></symbol>
+        <symbol id="p-fh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 6.5v11L10 12z"/><path d="M20.5 6.5v11L14 12z"/><path d="M12 3v18" stroke-dasharray="1.6 2"/></g></symbol>
+        <symbol id="p-drop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="m4 4 16 16M20 4 4 20"/></g></symbol>
+    </defs>
+</svg>
+
+<header class="topbar">
+    <a class="brand" href="../" title="All games" aria-label="My Perfect City. Back to all games"><span aria-hidden="true">🏙️</span><span class="bt">My Perfect City</span></a>
+    <div class="turn">
+        <div class="turn-label" id="turnLabel">Tile 1 of 18</div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+    <button class="pill" id="scorePill" title="Show the score breakdown">Score 0</button>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="newBtn" aria-label="New game">New</button>
+</header>
+
+<main class="layout">
+    <!-- On phones both columns use display: contents and the grid areas set the order. -->
+    <div class="col col-l">
+    <section class="card" id="boardCard" aria-label="City grid">
+        <div class="board-wrap">
+            <div class="board" id="board" role="grid" aria-label="City grid, 6 by 6"></div>
+        </div>
+        <div class="board-foot" id="legend"></div>
+    </section>
+
+    <details class="card" id="sheetCard">
+        <summary>Tile sheet</summary>
+        <div class="sheet-grid" id="sheetGrid"></div>
+        <div class="sheet-key">
+            <span><i class="sw" style="background:var(--amber-l);box-shadow:inset 0 0 0 2px #f2d68a"></i>Matches your roll</span>
+            <span><i class="sw" style="background:#fff;box-shadow:0 0 0 1.5px #a9c1de"></i>You may use it now</span>
+            <span><i class="sw" style="background:#ddd5c4"></i>Used</span>
+        </div>
+    </details>
+    </div>
+
+    <div class="col col-r">
+    <section class="card" id="tileCard" aria-label="Die roll and tile choices">
+        <div class="roll-row">
+            <div id="dieBox"></div>
+            <div class="roll-text" id="rollText"></div>
+        </div>
+        <div class="options" id="options"></div>
+    </section>
+
+    <section class="card" id="powerCard" aria-label="Powers">
+        <div class="tools-label">Powers <span>Each once per game, one per turn</span></div>
+        <div class="powers" id="powers"></div>
+        <div class="pick droppad" id="dropPad" hidden></div>
+    </section>
+
+    <section class="card" id="scoreCard" aria-label="Score">
+        <div class="card-head"><h2>Zoning score</h2><small>Tap a row to see it on the grid</small></div>
+        <div class="srows" id="srows"></div>
+    </section>
+    </div>
+</main>
+
+<div class="actionbar">
+    <div class="ab-inner">
+        <div class="status" id="status" aria-live="polite"></div>
+        <button class="btn secondary" id="undoBtn">Undo</button>
+        <button class="btn primary" id="mainBtn">Place tile</button>
+    </div>
+</div>
+
+<!-- How to play -->
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="rulesTitle">How to play My Perfect City</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>Plan a perfect city by meeting the zoning requirements. Each turn, roll one die and draw a tile of city features onto the 6 by 6 grid. Score points by meeting each feature's zoning requirement. Each empty lot costs 1 point.</p>
+
+        <h3>Placing tiles</h3>
+        <ol>
+            <li>Roll the die and choose one of the available tiles in the area for that number. The app rolls for you.</li>
+            <li>Draw the tile's icons on the grid in the exact orientation shown. You may not turn, rotate or flip a tile without a power.</li>
+            <li>The <strong>?</strong> square is wild. You may draw any icon there.</li>
+            <li>The first tile must touch the outside wall. Every later tile must have at least one icon orthogonally next to an icon you have already drawn.</li>
+            <li>After placing a tile, cross it out. Each tile is used once.</li>
+            <li>If all tiles of a number are crossed out and you roll that number again, the roll is wild. Choose any remaining tile.</li>
+        </ol>
+
+        <h3>Powers</h3>
+        <p>You have three powers. Each may be used once per game, and you may use only one power per turn.</p>
+        <ul>
+            <li><strong>Flip vertically:</strong> the top row becomes the bottom row.</li>
+            <li><strong>Flip horizontally:</strong> the left column becomes the right column.</li>
+            <li><strong>Drop a square:</strong> leave one square of the tile out. The remaining squares must stay connected.</li>
+        </ul>
+        <p>If no tile of the number you rolled fits without a power, you must either use a power to place a tile of that number or use any available tile of another number.</p>
+
+        <h3>Game end</h3>
+        <p>The game ends when no remaining tile fits on the board.</p>
+
+        <h3>Scoring</h3>
+        <table class="simple">
+            <tr><th>Feature</th><th>Zoning requirement</th><th class="num">Points</th></tr>
+            <tr><td><span class="feat-name"><span class="sq f-G"><svg class="ic"><use href="#i-G"/></svg></span>Government</span></td><td>All four orthogonal neighbours are one each of the other four features</td><td class="num">3 each</td></tr>
+            <tr><td><span class="feat-name"><span class="sq f-B"><svg class="ic"><use href="#i-B"/></svg></span>Bank</span></td><td>For each row and each column that contains a bank and at least one of each other feature</td><td class="num">2 each</td></tr>
+            <tr><td><span class="feat-name"><span class="sq f-T"><svg class="ic"><use href="#i-T"/></svg></span>Park</span></td><td>Each group of 1, 2, 3 or 4 orthogonally connected trees</td><td class="num">0, 1, 3, 6</td></tr>
+            <tr><td><span class="feat-name"><span class="sq f-H"><svg class="ic"><use href="#i-H"/></svg></span>House</span></td><td>Pick one row and one column. Each house in them scores. A house where they cross scores once.</td><td class="num">1 each</td></tr>
+            <tr><td><span class="feat-name"><span class="sq f-A"><svg class="ic"><use href="#i-A"/></svg></span>Apartment</span></td><td>Each apartment on the outer edge of the grid</td><td class="num">1 each</td></tr>
+            <tr><td><span class="feat-name"><span class="sq" style="--c:#b9ae95;--cl:#fff;border-style:dashed;color:var(--muted);font-weight:800">−1</span>Empty lot</span></td><td>Each empty square</td><td class="num">−1 each</td></tr>
+        </table>
+
+        <h3>Titles</h3>
+        <table class="simple">
+            <tr><th>Score</th><th>Title</th></tr>
+            <tr><td>35 or more</td><td>Mayor</td></tr>
+            <tr><td>30 to 34</td><td>City Planner</td></tr>
+            <tr><td>25 to 29</td><td>Architect</td></tr>
+            <tr><td>Under 25</td><td>Contractor</td></tr>
+        </table>
+
+        <h3>How this app reads the rules</h3>
+        <ul>
+            <li>Banks: each bank scores 2 for its row and 2 for its column when that line qualifies. Two banks in one qualifying row score 4. This matches the scoring example in the book.</li>
+            <li>Houses: the app picks the row and column that score the most.</li>
+            <li>Parks: the book lists scores for parks of up to 4 trees. A park of 5 or more trees scores 6, the same as 4.</li>
+            <li>Game end: a tile counts as fitting if it fits with a power you have not used yet.</li>
+        </ul>
+
+        <h3>Using this app</h3>
+        <ul>
+            <li>Choose a tile, then tap the grid where you want it. The tile is centred on the square you tap. A green outline means the spot is legal and a red outline means it is not.</li>
+            <li>Tap the same square again, or press <strong>Place tile</strong>, to confirm. With a mouse, one click places the tile. Arrow keys move the tile and Enter places it.</li>
+            <li>Light blue dots mark the squares a legal placement of the chosen tile can cover.</li>
+            <li>To use a power, choose a tile and then press the power. Press it again to cancel it.</li>
+            <li><strong>Undo</strong> takes back your last tile. Die rolls are fixed at the start of the game, so undo does not change them.</li>
+            <li>Your game is saved on this device.</li>
+        </ul>
+        <div class="btn-row"><button class="btn primary" data-close>Start playing</button></div>
+    </div>
+</div>
+
+<!-- Choose the icon for a wild square -->
+<div class="modal" id="wildModal" role="dialog" aria-modal="true" aria-labelledby="wildTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="wildTitle">Choose the icon for the ? square</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>The ? square is wild. Pick the feature to draw there.</p>
+        <div class="wild-big" id="wildTile"></div>
+        <div class="wild-choices" id="wildChoices"></div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="resultsTitle">Final score</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="resultsBody"></div>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>View city</button>
+            <button class="btn primary" id="playAgain">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm new game -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet">
+        <div class="sheet-head"><h2 id="confirmTitle">Start a new game?</h2></div>
+        <p>Your current city will be lost.</p>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>Keep playing</button>
+            <button class="btn danger" id="confirmNew">New game</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ================= Rules data =================
+const N = 6;                       // grid is N x N
+const NTILES = 18;
+const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const FKEYS = ['G', 'B', 'T', 'H', 'A'];
+const FEAT = {
+    G: { name: 'Government', plural: 'Government buildings' },
+    B: { name: 'Bank', plural: 'Banks' },
+    T: { name: 'Park', plural: 'Parks' },
+    H: { name: 'House', plural: 'Houses' },
+    A: { name: 'Apartment', plural: 'Apartments' },
+    '?': { name: 'Wild', plural: 'Wild' },
+};
+// Points for a park of 0..4 connected trees. Parks of 5 or more trees score the same as 4.
+const PARK_POINTS = [0, 0, 1, 3, 6];
+const TITLES = [
+    { min: 35, name: 'Mayor', range: '35+' },
+    { min: 30, name: 'City Planner', range: '30–34' },
+    { min: 25, name: 'Architect', range: '25–29' },
+    { min: -Infinity, name: 'Contractor', range: 'Under 25' },
+];
+const POWERS = {
+    fv: { name: 'Flip vertically', short: 'Flip vertically' },
+    fh: { name: 'Flip horizontally', short: 'Flip horizontally' },
+    drop: { name: 'Drop a square', short: 'Drop a square' },
+};
+
+// Tile options from the game sheet, three per die number.
+// Each tile is a list of rows, top to bottom. G Government, B Bank, T Tree (park),
+// H House, A Apartment, ? wild, . no square.
+const TILE_ROWS = [
+    /* 1 */ [['?'], ['T', 'B'], ['AH', 'TG']],
+    /* 2 */ [['?'], ['GH'], ['G..', 'ABT']],
+    /* 3 */ [['HB'], ['T.', 'A?'], ['.H.', 'BGA']],
+    /* 4 */ [['GT'], ['.H', 'GB'], ['G?T', '.H.']],
+    /* 5 */ [['B', 'H'], ['AT', '.G'], ['.?B', 'AT.']],
+    /* 6 */ [['A', 'T'], ['.B', 'HA'], ['GB.', '.AH']],
+];
+const TILES = [];
+TILE_ROWS.forEach((opts, d) => opts.forEach((rows, k) => {
+    const cells = [];
+    rows.forEach((row, r) => [...row].forEach((f, c) => { if (f !== '.') cells.push({ r, c, f }); }));
+    TILES.push({ id: TILES.length, die: d + 1, k, cells });
+}));
+
+// ================= Geometry =================
+const idx = (r, c) => r * N + c;
+const inGrid = (r, c) => r >= 0 && c >= 0 && r < N && c < N;
+
+function dims(cells) {
+    let h = 0, w = 0;
+    for (const x of cells) { h = Math.max(h, x.r + 1); w = Math.max(w, x.c + 1); }
+    return { h, w };
+}
+function normalize(cells) {
+    const r0 = Math.min(...cells.map(x => x.r)), c0 = Math.min(...cells.map(x => x.c));
+    return cells.map(x => ({ r: x.r - r0, c: x.c - c0, f: x.f }));
+}
+function connected(cells) {
+    if (!cells.length) return false;
+    const key = (r, c) => r + ',' + c;
+    const set = new Set(cells.map(x => key(x.r, x.c)));
+    const seen = new Set([key(cells[0].r, cells[0].c)]);
+    const stack = [[cells[0].r, cells[0].c]];
+    while (stack.length) {
+        const [r, c] = stack.pop();
+        for (const [dr, dc] of DIRS) {
+            const k = key(r + dr, c + dc);
+            if (set.has(k) && !seen.has(k)) { seen.add(k); stack.push([r + dr, c + dc]); }
+        }
+    }
+    return seen.size === cells.length;
+}
+// Shape of a tile after an optional power. drop is [r, c] in the tile's printed layout.
+function shapeOf(id, power = null, drop = null) {
+    let cells = TILES[id].cells.map(x => ({ ...x }));
+    if (power === 'drop' && drop) cells = normalize(cells.filter(x => !(x.r === drop[0] && x.c === drop[1])));
+    const { h, w } = dims(cells);
+    if (power === 'fv') cells = cells.map(x => ({ ...x, r: h - 1 - x.r }));
+    if (power === 'fh') cells = cells.map(x => ({ ...x, c: w - 1 - x.c }));
+    return cells;
+}
+// Squares that may be dropped without splitting the tile.
+function dropChoices(id) {
+    const cells = TILES[id].cells;
+    if (cells.length < 2) return [];
+    return cells.filter(x => connected(cells.filter(y => y !== x))).map(x => [x.r, x.c]);
+}
+
+function check(cells, r0, c0, board, first) {
+    for (const x of cells) {
+        const r = r0 + x.r, c = c0 + x.c;
+        if (!inGrid(r, c)) return { ok: false, reason: 'The tile goes off the grid.' };
+        if (board[idx(r, c)]) return { ok: false, reason: 'The tile covers a square that is already drawn.' };
+    }
+    let touches = false;
+    for (const x of cells) {
+        const r = r0 + x.r, c = c0 + x.c;
+        if (first) {
+            if (r === 0 || c === 0 || r === N - 1 || c === N - 1) touches = true;
+        } else {
+            for (const [dr, dc] of DIRS) if (inGrid(r + dr, c + dc) && board[idx(r + dr, c + dc)]) touches = true;
+        }
+    }
+    if (!touches) return { ok: false, reason: first ? 'The first tile must touch the outside wall.' : 'The tile must touch an icon you have already drawn.' };
+    return { ok: true };
+}
+function positions(cells, board, first, stopAtOne = false) {
+    const { h, w } = dims(cells);
+    const out = [];
+    for (let r = 0; r + h <= N; r++) for (let c = 0; c + w <= N; c++) {
+        if (check(cells, r, c, board, first).ok) {
+            out.push([r, c]);
+            if (stopAtOne) return out;
+        }
+    }
+    return out;
+}
+
+// ================= Scoring =================
+function scoreBoard(b) {
+    const at = (r, c) => (inGrid(r, c) ? b[idx(r, c)] : undefined);
+    const cats = {};
+    const add = (marks, i, v) => { marks[i] = (marks[i] || 0) + v; };
+
+    // Government: all four neighbours are one each of the other four features.
+    {
+        const marks = {}; let pts = 0, n = 0, ok = 0;
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+            if (at(r, c) !== 'G') continue;
+            n++;
+            const nb = DIRS.map(([dr, dc]) => at(r + dr, c + dc));
+            const set = new Set(nb);
+            if (nb.every(Boolean) && set.size === 4 && !set.has('G')) { pts += 3; ok++; add(marks, idx(r, c), 3); }
+        }
+        cats.G = { pts, marks, area: [], detail: n ? `${ok} of ${n} fully surrounded` : 'None drawn' };
+    }
+
+    // Banks: 2 points per bank for each of its row and column that holds all five features.
+    {
+        const marks = {}; let pts = 0; const area = []; const lines = [];
+        const scoreLine = (list, label) => {
+            const fs = new Set(list.map(i => b[i]).filter(Boolean));
+            const banks = list.filter(i => b[i] === 'B');
+            if (banks.length && FKEYS.every(f => fs.has(f))) {
+                pts += 2 * banks.length;
+                banks.forEach(i => add(marks, i, 2));
+                area.push(...list);
+                lines.push(`${label} (${banks.length} bank${banks.length > 1 ? 's' : ''})`);
+            }
+        };
+        for (let r = 0; r < N; r++) scoreLine([...Array(N)].map((_, c) => idx(r, c)), `Row ${r + 1}`);
+        for (let c = 0; c < N; c++) scoreLine([...Array(N)].map((_, r) => idx(r, c)), `Column ${c + 1}`);
+        const nb = b.filter(f => f === 'B').length;
+        cats.B = { pts, marks, area, detail: !nb ? 'None drawn' : lines.length ? lines.join(', ') : 'No row or column has all five features' };
+    }
+
+    // Parks: groups of orthogonally connected trees.
+    {
+        const marks = {}; let pts = 0; const seen = new Set(); const sizes = [];
+        for (let i = 0; i < N * N; i++) {
+            if (b[i] !== 'T' || seen.has(i)) continue;
+            const group = [i]; seen.add(i);
+            for (let k = 0; k < group.length; k++) {
+                const r = Math.floor(group[k] / N), c = group[k] % N;
+                for (const [dr, dc] of DIRS) {
+                    const rr = r + dr, cc = c + dc;
+                    if (inGrid(rr, cc) && b[idx(rr, cc)] === 'T' && !seen.has(idx(rr, cc))) { seen.add(idx(rr, cc)); group.push(idx(rr, cc)); }
+                }
+            }
+            const p = PARK_POINTS[Math.min(group.length, 4)];
+            pts += p; sizes.push(group.length);
+            if (p) add(marks, Math.min(...group), p);
+            group.forEach(g => { if (!(g in marks)) marks[g] = marks[g] || 0; });
+        }
+        sizes.sort((a, b2) => b2 - a);
+        const detail = !sizes.length ? 'None drawn' : `Park${sizes.length > 1 ? 's' : ''} of ${listJoin(sizes.map(String))} tree${sizes.length === 1 && sizes[0] === 1 ? '' : 's'}`;
+        cats.T = { pts, marks, area: [], detail };
+    }
+
+    // Houses: the best row and column. A house where they cross counts once.
+    {
+        const marks = {}; let best = null;
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+            let n = 0;
+            for (let k = 0; k < N; k++) { if (at(r, k) === 'H') n++; if (k !== r && at(k, c) === 'H') n++; }
+            if (!best || n > best.n) best = { n, r, c };
+        }
+        const nh = b.filter(f => f === 'H').length;
+        let area = [], detail = 'None drawn', pts = 0;
+        if (nh) {
+            pts = best.n;
+            for (let k = 0; k < N; k++) { area.push(idx(best.r, k)); if (k !== best.r) area.push(idx(k, best.c)); }
+            area.forEach(i => { if (b[i] === 'H') add(marks, i, 1); });
+            detail = `Row ${best.r + 1} and column ${best.c + 1}`;
+        }
+        cats.H = { pts, marks, area, detail };
+    }
+
+    // Apartments on the outer edge.
+    {
+        const marks = {}; let pts = 0, n = 0;
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+            if (at(r, c) !== 'A') continue;
+            n++;
+            if (r === 0 || c === 0 || r === N - 1 || c === N - 1) { pts++; add(marks, idx(r, c), 1); }
+        }
+        cats.A = { pts, marks, area: [], detail: n ? `${pts} of ${n} on the edge` : 'None drawn' };
+    }
+
+    // Empty lots.
+    {
+        const marks = {}; let n = 0;
+        for (let i = 0; i < N * N; i++) if (!b[i]) { n++; marks[i] = -1; }
+        cats.E = { pts: -n, marks, area: [], detail: `${n} empty square${n === 1 ? '' : 's'}` };
+    }
+
+    const total = Object.values(cats).reduce((s, x) => s + x.pts, 0);
+    return { cats, total };
+}
+function listJoin(a) { return a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+const titleFor = total => TITLES.find(t => total >= t.min).name;
+const CAT_ORDER = [
+    { k: 'G', name: 'Government' }, { k: 'B', name: 'Banks' }, { k: 'T', name: 'Parks' },
+    { k: 'H', name: 'Houses' }, { k: 'A', name: 'Apartments' }, { k: 'E', name: 'Empty lots' },
+];
+
+// ================= Game state =================
+const SAVE_KEY = 'perfectcity.save.v1';
+let game = null;
+let history = [];
+let TI = null; // turn info for the current state, computed on each render
+const ui = {
+    sel: null, power: null, drop: null, wild: null, anchor: null, hl: null, fresh: [],
+    pointer: window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse',
+    lastRollShown: -1, resultsShown: false,
+};
+const d6 = () => Math.floor(Math.random() * 6) + 1;
+
+function newGame() {
+    game = {
+        v: 1,
+        rolls: Array.from({ length: NTILES }, d6),
+        board: Array(N * N).fill(null),
+        used: Array(NTILES).fill(false),
+        powers: { fv: false, fh: false, drop: false },
+        placed: [],
+        phase: 'play',
+    };
+    history = [];
+    resetUi();
+    ui.hl = null; ui.lastRollShown = -1; ui.resultsShown = false;
+    closeAllModals();
+    computeTI();
+    autoSelect();
+    render();
+}
+function resetUi() { ui.sel = null; ui.power = null; ui.drop = null; ui.wild = null; ui.anchor = null; ui.fresh = []; }
+const isFirst = () => game.placed.length === 0;
+const canPlace = cells => positions(cells, game.board, isFirst(), true).length > 0;
+
+function variants(id) {
+    const v = [{ power: null, drop: null }];
+    if (!game.powers.fv) v.push({ power: 'fv', drop: null });
+    if (!game.powers.fh) v.push({ power: 'fh', drop: null });
+    if (!game.powers.drop) for (const d of dropChoices(id)) v.push({ power: 'drop', drop: d });
+    return v;
+}
+function fitInfo(id) {
+    if (canPlace(shapeOf(id))) return { asIs: true, power: true };
+    return { asIs: false, power: variants(id).slice(1).some(v => canPlace(shapeOf(id, v.power, v.drop))) };
+}
+function computeTI() {
+    if (game.phase === 'over') { TI = null; return; }
+    const roll = game.rolls[game.placed.length];
+    const rem = TILES.filter(t => !game.used[t.id]);
+    const fit = {};
+    for (const t of rem) fit[t.id] = fitInfo(t.id);
+    const remN = rem.filter(t => t.die === roll);
+    let mode, eligible;
+    const needPower = new Set();
+    if (!remN.length) { mode = 'wild'; eligible = rem.map(t => t.id); }
+    else if (remN.some(t => fit[t.id].asIs)) { mode = 'normal'; eligible = remN.map(t => t.id); }
+    else { mode = 'stuck'; eligible = rem.map(t => t.id); remN.forEach(t => needPower.add(t.id)); }
+    TI = { roll, mode, eligible, needPower, fit };
+}
+const placeable = id => TI && TI.eligible.includes(id) && (TI.fit[id].asIs || TI.fit[id].power);
+
+function checkOver() {
+    const any = TILES.some(t => !game.used[t.id] && (() => { const f = fitInfo(t.id); return f.asIs || f.power; })());
+    if (!any) game.phase = 'over';
+}
+function autoSelect() {
+    if (!TI) return;
+    const ok = TI.eligible.filter(placeable);
+    if (ok.length === 1) selectTile(ok[0], false);
+}
+function selectTile(id, announce = true) {
+    if (ui.sel === id) return;
+    ui.sel = id; ui.power = null; ui.drop = null; ui.wild = null; ui.hl = null;
+    if (ui.anchor) ui.anchor = clampAnchor(selShape(), ...ui.anchor);
+    if (announce && TI.needPower.has(id)) toast('This tile needs a power to fit. Choose one in the Powers panel.');
+}
+
+function pushHistory() {
+    history.push(JSON.stringify(game));
+    if (history.length > 40) history.shift();
+}
+function undo() {
+    if (!history.length) return;
+    game = JSON.parse(history.pop());
+    resetUi();
+    ui.lastRollShown = game.placed.length; // no roll animation on undo
+    ui.resultsShown = false;
+    closeAllModals();
+    computeTI();
+    render();
+    toast('Last tile taken back.');
+}
+
+// ---------- Placement ----------
+function selShape() { return ui.sel == null ? null : shapeOf(ui.sel, ui.power, ui.drop); }
+const withWild = cells => cells.map(x => (x.f === '?' && ui.wild ? { ...x, f: ui.wild } : x));
+function clampAnchor(cells, r0, c0) {
+    const { h, w } = dims(cells);
+    return [Math.max(0, Math.min(N - h, r0)), Math.max(0, Math.min(N - w, c0))];
+}
+function anchorFromTap(cells, r, c) {
+    const { h, w } = dims(cells);
+    return clampAnchor(cells, r - Math.floor((h - 1) / 2), c - Math.floor((w - 1) / 2));
+}
+function evalPreview() {
+    const cells = selShape();
+    if (!cells || !ui.anchor || !TI) return null;
+    const [r0, c0] = clampAnchor(cells, ...ui.anchor);
+    let res = check(cells, r0, c0, game.board, isFirst());
+    if (ui.power === 'drop' && !ui.drop) res = { ok: false, reason: 'Choose the square to drop first.' };
+    else if (TI.needPower.has(ui.sel) && !ui.power) res = { ok: false, reason: `No ${TI.roll} tile fits as printed. Use a power, or choose a tile of another number.` };
+    return { cells, r0, c0, res };
+}
+function tryPlace() {
+    const p = evalPreview();
+    if (!p) return;
+    if (!p.res.ok) { toast(p.res.reason, 'warn'); return; }
+    if (p.cells.some(x => x.f === '?') && !ui.wild) { openWild(); return; }
+    commit(p);
+}
+function commit(p) {
+    pushHistory();
+    const abs = [];
+    for (const x of withWild(p.cells)) {
+        const i = idx(p.r0 + x.r, p.c0 + x.c);
+        game.board[i] = x.f;
+        abs.push(i);
+    }
+    const t = TILES[ui.sel];
+    game.used[t.id] = true;
+    if (ui.power) game.powers[ui.power] = true;
+    game.placed.push({ id: t.id, cells: abs, power: ui.power });
+    const usedPower = ui.power;
+    checkOver();
+    resetUi();
+    ui.fresh = abs;
+    computeTI();
+    autoSelect();
+    render();
+    if (game.phase === 'over') {
+        setTimeout(() => { if (game.phase === 'over' && !ui.resultsShown) openResults(); }, 650);
+    } else if (usedPower) {
+        toast(`${POWERS[usedPower].name} used.`, 'good');
+    }
+}
+
+// ================= Helpers =================
+const $ = s => document.querySelector(s);
+const icon = f => `<svg class="ic" aria-hidden="true"><use href="#i-${f === '?' ? 'Q' : f}"/></svg>`;
+const fcls = f => `f-${f === '?' ? 'Q' : f}`;
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieHTML(v, cls = '') {
+    let h = '';
+    for (let i = 0; i < 9; i++) h += `<span class="${PIPS[v].includes(i) ? 'pip' : ''}"></span>`;
+    return `<div class="die ${cls}" role="img" aria-label="Die showing ${v}">${h}</div>`;
+}
+function tileHTML(cells, attrs = () => '') {
+    const { h, w } = dims(cells);
+    let s = `<div class="tile" style="grid-template-columns:repeat(${w},var(--s,26px));grid-template-rows:repeat(${h},var(--s,26px))">`;
+    for (const x of cells) s += `<span class="sq ${fcls(x.f)}" style="grid-row:${x.r + 1};grid-column:${x.c + 1}" ${attrs(x)}>${icon(x.f)}</span>`;
+    return s + '</div>';
+}
+function tileLabel(id) {
+    const t = TILES[id];
+    const names = t.cells.map(x => FEAT[x.f].name).join(', ');
+    return `Tile ${t.die}${'ABC'[t.k]}: ${names}`;
+}
+function toast(msg, type = '') {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.className = `toast ${type}`; }, 2600);
+}
+function openModal(id) { $('#' + id).classList.add('open'); const f = $('#' + id).querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+function closeModal(id) { $('#' + id).classList.remove('open'); }
+function closeAllModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+
+// ================= Rendering =================
+function render() {
+    renderHeader();
+    renderTurn();
+    renderBoard();
+    renderTiles();
+    renderScore();
+    renderSheet();
+    renderActionBar();
+    save();
+}
+
+function renderHeader() {
+    const n = game.placed.length;
+    $('#turnLabel').textContent = game.phase === 'over' ? `Game over · ${n} tiles` : `Tile ${n + 1} of up to ${NTILES}`;
+    let p = '';
+    for (let i = 0; i < NTILES; i++) p += `<i class="${i < n ? 'done' : (i === n && game.phase === 'play') ? 'now' : ''}"></i>`;
+    $('#progress').innerHTML = p;
+    $('#scorePill').textContent = `Score ${scoreBoard(game.board).total}`;
+}
+
+function renderTurn() {
+    const box = $('#dieBox'), text = $('#rollText');
+    if (game.phase === 'over') {
+        const sc = scoreBoard(game.board);
+        box.innerHTML = `<div class="die" style="display:flex;align-items:center;justify-content:center;font-size:1.4rem">🏁</div>`;
+        const all = game.placed.length === NTILES;
+        text.innerHTML = `<strong>Game over. ${sc.total} points, ${titleFor(sc.total)}.</strong><br>${all ? 'You placed all 18 tiles.' : 'No remaining tile fits on the grid.'}`;
+        return;
+    }
+    const n = game.placed.length;
+    const anim = ui.lastRollShown !== n;
+    ui.lastRollShown = n;
+    box.innerHTML = dieHTML(TI.roll, `${TI.mode !== 'normal' ? 'wild' : ''} ${anim ? 'rolling' : ''}`);
+    let msg;
+    if (TI.mode === 'normal') {
+        msg = TI.eligible.length === 1 ? `Use the last tile for a ${TI.roll}.` : `Choose a tile for a ${TI.roll}.`;
+        if (isFirst()) msg += ' It must touch the outside wall.';
+    } else if (TI.mode === 'wild') {
+        msg = `All ${TI.roll} tiles are used, so this roll is wild. Choose any remaining tile.`;
+    } else {
+        const anyPower = !game.powers.fv || !game.powers.fh || !game.powers.drop;
+        msg = `No ${TI.roll} tile fits as printed. ${anyPower ? `Use a power on a ${TI.roll} tile, or choose any tile of another number.` : 'You have no powers left, so choose any tile of another number.'}`;
+    }
+    text.innerHTML = `<strong>You rolled ${TI.roll}.</strong><br>${msg}`;
+}
+
+// Board cells are created once and updated in place so taps are not lost.
+const boardEl = $('#board');
+const cellEls = [];
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const b = document.createElement('button');
+    b.className = 'cell';
+    b.dataset.r = r; b.dataset.c = c;
+    b.setAttribute('role', 'gridcell');
+    b._html = '';
+    boardEl.appendChild(b);
+    cellEls.push(b);
+}
+
+function renderBoard() {
+    const p = game.phase === 'play' ? evalPreview() : null;
+    const pv = new Map();
+    if (p) for (const x of withWild(p.cells)) pv.set(idx(p.r0 + x.r, p.c0 + x.c), x.f);
+
+    // Squares that some legal placement of the chosen tile can cover.
+    const can = new Set();
+    const cells = game.phase === 'play' ? selShape() : null;
+    if (cells && !(ui.power === 'drop' && !ui.drop) && !(TI.needPower.has(ui.sel) && !ui.power)) {
+        for (const [r0, c0] of positions(cells, game.board, isFirst())) for (const x of cells) can.add(idx(r0 + x.r, c0 + x.c));
+    }
+
+    let hl = null, area = new Set();
+    if (ui.hl) {
+        const cat = scoreBoard(game.board).cats[ui.hl];
+        hl = cat.marks;
+        area = new Set(cat.area);
+    }
+    boardEl.classList.toggle('hl', !!hl);
+    const fresh = new Set(ui.fresh);
+
+    for (let i = 0; i < N * N; i++) {
+        const el = cellEls[i];
+        const f = game.board[i];
+        const r = Math.floor(i / N), c = i % N;
+        let cls = 'cell';
+        let html = '';
+        let label = `Row ${r + 1}, column ${c + 1}: `;
+        if (pv.has(i)) {
+            const pf = pv.get(i);
+            cls += ` pv ${p.res.ok ? 'ok' : 'bad'} ${fcls(f || pf)}${pf === '?' ? ' qq' : ''}`;
+            html = icon(f || pf);
+            label += f ? `${FEAT[f].name}, blocked` : `${FEAT[pf].name} preview`;
+        } else if (f) {
+            cls += ` filled ${fcls(f)}${fresh.has(i) ? ' pop' : ''}`;
+            html = icon(f);
+            label += FEAT[f].name;
+        } else {
+            if (can.has(i)) cls += ' can';
+            label += 'empty';
+        }
+        if (hl) {
+            if (i in hl) {
+                cls += ' hl';
+                const v = hl[i];
+                if (v) html += `<span class="badge ${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${v}</span>`;
+            }
+            if (area.has(i)) cls += ' hl2';
+        }
+        if (el.className !== cls) el.className = cls;
+        if (el._html !== html) { el.innerHTML = html; el._html = html; }
+        el.setAttribute('aria-label', label);
+    }
+    // Animate new squares only once.
+    if (ui.fresh.length) setTimeout(() => { ui.fresh = []; }, 400);
+
+    let lg = '';
+    for (const k of FKEYS) lg += `<span><span class="sq ${fcls(k)}">${icon(k)}</span>${FEAT[k].name}</span>`;
+    if ($('#legend')._html !== lg) { $('#legend').innerHTML = lg; $('#legend')._html = lg; }
+}
+
+function renderTiles() {
+    const opts = $('#options');
+    const dp = $('#dropPad');
+    if (game.phase === 'over') {
+        const left = TILES.filter(t => !game.used[t.id]).length;
+        opts.innerHTML = `<p class="hint" style="margin:0">${left ? `${left} tile${left === 1 ? '' : 's'} left unused. None of them fits on the grid.` : 'All tiles are used.'}</p>`;
+        dp.hidden = true;
+        renderPowers();
+        return;
+    }
+    let h = '';
+    let lastDie = null;
+    for (const id of TI.eligible) {
+        const t = TILES[id];
+        if (TI.mode !== 'normal' && t.die !== lastDie) {
+            h += `<div class="group-label">${dieHTML(t.die, 'mini')} Tiles for a ${t.die}${TI.needPower.has(id) ? ' (power needed)' : ''}</div>`;
+            lastDie = t.die;
+        }
+        const fit = TI.fit[id];
+        const sel = ui.sel === id;
+        const cells = sel ? withWild(selShape()) : t.cells;
+        const noRoom = !fit.asIs && !fit.power;
+        const needP = !noRoom && (!fit.asIs || TI.needPower.has(id));
+        let note = '';
+        if (noRoom) note = '<em>No room</em>';
+        else if (needP) note = '<em>Power needed</em>';
+        else note = `${t.die}${'ABC'[t.k]}`;
+        h += `<button class="opt ${sel ? 'sel' : ''} ${needP ? 'needp' : ''}" data-tile="${id}" ${noRoom ? 'disabled' : ''}
+                aria-pressed="${sel}" aria-label="${tileLabel(id)}${noRoom ? ', does not fit' : needP ? ', needs a power' : ''}">
+                <span class="tile-box">${tileHTML(cells)}</span><span class="meta">${note}</span></button>`;
+    }
+    // Keep the horizontal scroll position within a turn.
+    const keep = opts._turn === game.placed.length ? opts.scrollLeft : 0;
+    opts.innerHTML = h;
+    opts.scrollLeft = keep;
+    opts._turn = game.placed.length;
+
+    // Drop-a-square picker.
+    if (ui.sel != null && ui.power === 'drop') {
+        const ok = dropChoices(ui.sel).map(([r, c]) => r + ',' + c);
+        const t = TILES[ui.sel];
+        const { h: th, w: tw } = dims(t.cells);
+        let d = `<p><strong>Drop a square:</strong> tap the square to leave out. The rest of the tile must stay connected.</p><div class="tile" style="grid-template-columns:repeat(${tw},var(--s));grid-template-rows:repeat(${th},var(--s))">`;
+        for (const x of t.cells) {
+            const k = x.r + ',' + x.c;
+            const gone = ui.drop && ui.drop[0] === x.r && ui.drop[1] === x.c;
+            d += `<button class="sq ${fcls(x.f)} ${gone ? 'gone' : ''}" style="grid-row:${x.r + 1};grid-column:${x.c + 1}" data-drop="${k}" ${ok.includes(k) ? '' : 'disabled'} aria-pressed="${gone}" aria-label="Drop the ${FEAT[x.f].name} square">${icon(x.f)}</button>`;
+        }
+        dp.innerHTML = d + '</div>';
+        dp.hidden = false;
+    } else dp.hidden = true;
+
+    renderPowers();
+}
+
+function renderPowers() {
+    let h = '';
+    for (const [k, p] of Object.entries(POWERS)) {
+        const used = game.powers[k];
+        let disabled = used || game.phase !== 'play' || ui.sel == null;
+        if (k === 'drop' && ui.sel != null && !dropChoices(ui.sel).length) disabled = true;
+        const sub = used ? 'Used' : ui.power === k ? 'On this turn' : '1 use';
+        h += `<button class="pw ${used ? 'used' : ''}" data-power="${k}" aria-pressed="${ui.power === k}" ${disabled ? 'disabled' : ''}>
+                <svg aria-hidden="true"><use href="#p-${k}"/></svg>${p.short}<small>${sub}</small></button>`;
+    }
+    $('#powers').innerHTML = h;
+}
+
+function renderScore() {
+    const sc = scoreBoard(game.board);
+    let h = '';
+    for (const { k, name } of CAT_ORDER) {
+        const cat = sc.cats[k];
+        const sq = k === 'E' ? '<span class="sq empty">−1</span>' : `<span class="sq ${fcls(k)}">${icon(k)}</span>`;
+        h += `<button class="srow" data-hl="${k}" aria-pressed="${ui.hl === k}">${sq}<span class="sn">${name}<small>${cat.detail}</small></span><b class="${cat.pts < 0 ? 'neg' : ''}">${cat.pts}</b></button>`;
+    }
+    h += `<div class="stotal"><span class="tt">Total<small>${titleFor(sc.total)}${game.phase === 'play' ? ' if the game ended now' : ''}</small></span><b>${sc.total}</b></div>`;
+    $('#srows').innerHTML = h;
+}
+
+function renderSheet() {
+    let h = '';
+    for (let d = 1; d <= 6; d++) {
+        const hot = TI && TI.roll === d;
+        h += `<div class="scol ${hot ? 'hot' : ''}">${dieHTML(d, 'mini')}`;
+        for (const t of TILES.filter(x => x.die === d)) {
+            const used = game.used[t.id];
+            const can = !used && placeable(t.id);
+            h += `<button class="st ${used ? 'used' : ''} ${can ? 'can' : ''} ${ui.sel === t.id ? 'sel' : ''}" data-tile="${t.id}" ${can ? '' : 'tabindex="-1"'} aria-label="${tileLabel(t.id)}${used ? ', used' : can ? '' : ', not available now'}">${tileHTML(t.cells)}</button>`;
+        }
+        h += '</div>';
+    }
+    $('#sheetGrid').innerHTML = h;
+}
+
+function renderActionBar() {
+    const st = $('#status'), main = $('#mainBtn');
+    $('#undoBtn').disabled = !history.length;
+    main.classList.remove('pulse');
+    st.classList.remove('bad');
+    if (game.phase === 'over') {
+        const sc = scoreBoard(game.board);
+        st.innerHTML = `Final score ${sc.total}<small>${titleFor(sc.total)}</small>`;
+        main.disabled = false; main.textContent = 'See score';
+        return;
+    }
+    main.textContent = 'Place tile';
+    const touch = ui.pointer !== 'mouse';
+    if (ui.sel == null) {
+        st.innerHTML = `Choose a tile<small>${TI.mode === 'normal' ? `Pick a tile for a ${TI.roll}.` : 'Pick any tile that fits.'}</small>`;
+        main.disabled = true;
+        return;
+    }
+    if (ui.power === 'drop' && !ui.drop) {
+        st.innerHTML = 'Choose the square to drop<small>Tap a square in the Powers panel.</small>';
+        main.disabled = true;
+        return;
+    }
+    const p = evalPreview();
+    if (!p) {
+        st.innerHTML = `${touch ? 'Tap' : 'Click'} the grid to place the tile<small>The tile is centred on the square you ${touch ? 'tap' : 'click'}.</small>`;
+        main.disabled = true;
+        return;
+    }
+    if (!p.res.ok) {
+        st.classList.add('bad');
+        st.innerHTML = `This spot is not allowed<small>${p.res.reason}</small>`;
+        main.disabled = true;
+        return;
+    }
+    const needWild = p.cells.some(x => x.f === '?') && !ui.wild;
+    st.innerHTML = `Legal spot${needWild ? '<small>You will choose the ? icon next.</small>' : `<small>${touch ? 'Tap the same square again or press Place tile.' : 'Click to place, or press Place tile.'}</small>`}`;
+    main.disabled = false;
+    main.classList.add('pulse');
+}
+
+// ================= Input =================
+document.addEventListener('pointerdown', e => { ui.pointer = e.pointerType || 'mouse'; }, true);
+
+const cellOf = e => { const el = e.target.closest('.cell'); return el ? [+el.dataset.r, +el.dataset.c] : null; };
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+boardEl.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || game.phase !== 'play' || ui.sel == null) return;
+    const rc = cellOf(e);
+    if (!rc) return;
+    const a = anchorFromTap(selShape(), ...rc);
+    if (!same(a, ui.anchor)) { ui.anchor = a; renderBoard(); renderActionBar(); }
+});
+boardEl.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'mouse' && ui.anchor && !$('#wildModal').classList.contains('open')) { ui.anchor = null; renderBoard(); renderActionBar(); }
+});
+boardEl.addEventListener('click', e => {
+    const rc = cellOf(e);
+    if (!rc || game.phase !== 'play') return;
+    if (ui.sel == null) { toast('Choose a tile first.'); return; }
+    const a = anchorFromTap(selShape(), ...rc);
+    const mouse = ui.pointer === 'mouse' && e.detail > 0;
+    if (mouse || same(a, ui.anchor)) {
+        ui.anchor = a;
+        renderBoard(); renderActionBar();
+        tryPlace();
+    } else {
+        ui.anchor = a;
+        renderBoard(); renderActionBar();
+    }
+});
+
+document.addEventListener('click', e => {
+    const t = e.target;
+    const closeBtn = t.closest('[data-close]');
+    if (closeBtn) { closeModal(closeBtn.closest('.modal').id); return; }
+    if (t.classList && t.classList.contains('modal')) { closeModal(t.id); return; }
+
+    const tileBtn = t.closest('[data-tile]');
+    if (tileBtn && game.phase === 'play') {
+        const id = +tileBtn.dataset.tile;
+        if (!placeable(id)) {
+            if (!game.used[id]) toast(TI.mode === 'normal' ? `Choose a ${TI.roll} tile this turn.` : 'This tile does not fit anywhere.');
+            return;
+        }
+        selectTile(id);
+        render();
+        return;
+    }
+    const pw = t.closest('[data-power]');
+    if (pw && !pw.disabled) {
+        const k = pw.dataset.power;
+        ui.power = ui.power === k ? null : k;
+        ui.drop = null;
+        if (ui.anchor) ui.anchor = clampAnchor(selShape(), ...ui.anchor);
+        render();
+        return;
+    }
+    const dr = t.closest('[data-drop]');
+    if (dr && !dr.disabled) {
+        const [r, c] = dr.dataset.drop.split(',').map(Number);
+        ui.drop = [r, c];
+        const shape = selShape();
+        if (!shape.some(x => x.f === '?')) ui.wild = null;
+        if (ui.anchor) ui.anchor = clampAnchor(shape, ...ui.anchor);
+        render();
+        return;
+    }
+    const wc = t.closest('[data-wildpick]');
+    if (wc) {
+        ui.wild = wc.dataset.wildpick;
+        closeModal('wildModal');
+        tryPlace();
+        return;
+    }
+    const sr = t.closest('[data-hl]');
+    if (sr) {
+        ui.hl = ui.hl === sr.dataset.hl ? null : sr.dataset.hl;
+        renderBoard(); renderScore();
+        if (ui.hl && window.matchMedia('(max-width: 899px)').matches) $('#boardCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+});
+
+$('#mainBtn').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    tryPlace();
+});
+$('#undoBtn').addEventListener('click', undo);
+$('#helpBtn').addEventListener('click', () => openModal('rulesModal'));
+$('#newBtn').addEventListener('click', requestNewGame);
+$('#confirmNew').addEventListener('click', newGame);
+$('#playAgain').addEventListener('click', newGame);
+$('#scorePill').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    $('#scoreCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.open').forEach(m => closeModal(m.id));
+        if (ui.anchor) { ui.anchor = null; renderBoard(); renderActionBar(); }
+        return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (document.querySelector('.modal.open') || game.phase !== 'play' || ui.sel == null) return;
+    const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (moves[e.key]) {
+        e.preventDefault();
+        const cells = selShape();
+        const base = ui.anchor || [0, 0];
+        ui.anchor = clampAnchor(cells, base[0] + (ui.anchor ? moves[e.key][0] : 0), base[1] + (ui.anchor ? moves[e.key][1] : 0));
+        renderBoard(); renderActionBar();
+    } else if (e.key === 'Enter' && ui.anchor && !e.target.closest('button')) {
+        e.preventDefault();
+        tryPlace();
+    }
+});
+
+function requestNewGame() {
+    if (game && game.phase !== 'over' && game.placed.length > 0) openModal('confirmModal'); else newGame();
+}
+
+// ---------- Wild square sheet ----------
+function openWild() {
+    const p = evalPreview();
+    if (!p) return;
+    $('#wildTile').innerHTML = tileHTML(p.cells);
+    let h = '';
+    for (const k of FKEYS) h += `<button class="${fcls(k)}" data-wildpick="${k}">${icon(k)}<span>${FEAT[k].name}</span></button>`;
+    $('#wildChoices').innerHTML = h;
+    openModal('wildModal');
+}
+
+// ---------- Results ----------
+function openResults() {
+    if (game.phase !== 'over') return;
+    ui.resultsShown = true;
+    const sc = scoreBoard(game.board);
+    const title = titleFor(sc.total);
+    const left = TILES.filter(t => !game.used[t.id]).length;
+    let h = `<div class="final"><div class="big">${sc.total}</div><div class="rank">${title}</div>
+             <div class="why">${left ? `${game.placed.length} tiles placed. No remaining tile fits.` : 'All 18 tiles placed.'}</div></div>`;
+    h += '<div class="ladder">';
+    for (const t of TITLES) h += `<div class="${t.name === title ? 'on' : ''}"><b>${t.name}</b>${t.range}</div>`;
+    h += '</div>';
+    h += '<table class="simple"><tr><th>Feature</th><th>Result</th><th class="num">Points</th></tr>';
+    for (const { k, name } of CAT_ORDER) {
+        const cat = sc.cats[k];
+        const sq = k === 'E' ? '<span class="sq" style="--c:#b9ae95;--cl:#fff;border-style:dashed;color:var(--muted);font-weight:800;font-size:.75rem">−1</span>' : `<span class="sq ${fcls(k)}">${icon(k)}</span>`;
+        h += `<tr><td><span class="feat-name">${sq}${name}</span></td><td>${cat.detail}</td><td class="num"><b>${cat.pts}</b></td></tr>`;
+    }
+    h += `<tr><td colspan="2"><b>Total</b></td><td class="num"><b>${sc.total}</b></td></tr></table>`;
+    $('#resultsBody').innerHTML = h;
+    openModal('resultsModal');
+}
+
+// ---------- Persistence ----------
+function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game, history })); } catch (err) { /* storage unavailable */ }
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        const g = d && d.game;
+        if (g && g.v === 1 && Array.isArray(g.rolls) && g.rolls.length === NTILES && Array.isArray(g.board) && g.board.length === N * N
+            && Array.isArray(g.used) && g.used.length === NTILES && Array.isArray(g.placed) && g.powers) {
+            game = g;
+            history = Array.isArray(d.history) ? d.history : [];
+            return true;
+        }
+    } catch (err) { /* corrupt save */ }
+    return false;
+}
+
+// ---------- Start ----------
+if (window.matchMedia('(min-width: 900px)').matches) $('#sheetCard').open = true;
+if (load()) {
+    ui.lastRollShown = game.placed.length;
+    ui.resultsShown = game.phase === 'over';
+    computeTI();
+    autoSelect();
+    render();
+} else {
+    newGame();
+}
+try {
+    if (!localStorage.getItem('perfectcity.seenRules')) {
+        openModal('rulesModal');
+        localStorage.setItem('perfectcity.seenRules', '1');
+    }
+} catch (err) { /* storage unavailable */ }
+
+// Hooks for automated tests.
+window.PerfectCity = {
+    get game() { return game; }, get ui() { return ui; }, get TI() { return TI; },
+    TILES, scoreBoard, shapeOf, dropChoices, positions: (cells) => positions(cells, game.board, isFirst()),
+    select(id) { selectTile(id, false); render(); },
+    setPower(k, drop) { ui.power = k; ui.drop = drop || null; render(); },
+    setWild(f) { ui.wild = f; render(); },
+    placeAt(r0, c0) { ui.anchor = [r0, c0]; renderBoard(); const p = evalPreview(); if (p && p.res.ok && !(p.cells.some(x => x.f === '?') && !ui.wild)) { commit(p); return true; } return p ? p.res : null; },
+    newGame,
+};
+})();
+</script>
+</body>
+</html>
