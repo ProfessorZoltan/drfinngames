@@ -23,6 +23,6 @@ This repository holds browser versions of the games in *Dr. Finn's Book of Solo 
 
 - Banks: each bank scores 2 for its row and 2 for its column when that line contains all five features. The scoring example in the book (two banks in one qualifying row score 4, total 15) confirms this.
 - Houses: the app picks the row and column that score the most.
-- Parks of 5 or more trees score 6, the same as 4. The book lists scores only up to 4 trees. Not yet confirmed by the owner.
-- Game end: a tile counts as fitting if it fits with a power the player has not used yet.
+- Parks of 5 or more trees score 6, the same as 4. The book lists scores only up to 4 trees. Confirmed by the owner.
+- Game end: a tile counts as fitting if it fits with a power the player has not used yet. Confirmed by the owner.
 - Titles (from the owner): Mayor 35+, City Planner 30-34, Architect 25-29, Contractor under 25.
