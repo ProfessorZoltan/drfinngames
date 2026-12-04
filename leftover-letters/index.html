@@ -501,7 +501,7 @@ table.simple td.num, table.simple th.num { text-align: right; }
         <h3>How this app reads the rules</h3>
         <ul>
             <li>On paper, the die further away from you sets the column. The app labels one die "column" and the other "row" at random, which gives the same chances.</li>
-            <li>An H from the letter chart is worth 4 points, as on the rules page. The game sheet's chart prints 3. The H printed in the grid keeps its printed value of 3.</li>
+            <li>Every H is worth 3 points, as on the game sheet. The rules page's letter chart prints H as 4.</li>
             <li>A word starts in the first square next to its row or below its column. The 2x Letter Score applies to the letter in the marked square. The rulebook example shows this.</li>
             <li>The extra roll when all four letters are crossed out is free. It does not use one of your three rerolls.</li>
             <li>You may use your rerolls in Phase I and Phase II. You may use more than one reroll on the same turn.</li>
@@ -2807,10 +2807,10 @@ const GVAL = [
     [2, 0, 1, 1, 0, 3, 1],
     [1, 1, 3, 0, 1, 1, 0],
 ];
-// Phase I letter chart: total of two dice -> [letter, value]. H is 4 as on the rules page (owner decision); the sheet prints 3.
+// Phase I letter chart: total of two dice -> [letter, value], as printed on the game sheet. H is 3 (owner decision); the rules page prints 4.
 const CHART = {
     2: ['Y', 3], 3: ['P', 3], 4: ['N', 1], 5: ['A', 1], 6: ['E', 1], 7: ['I', 1],
-    8: ['O', 1], 9: ['U', 1], 10: ['L', 1], 11: ['G', 3], 12: ['H', 4],
+    8: ['O', 1], 9: ['U', 1], 10: ['L', 1], 11: ['G', 3], 12: ['H', 3],
 };
 // Position (0 = first square) of the 2x Letter Score square for rows 1-7, then columns 1-7.
 const X2 = [1, 2, 4, 2, 3, 0, 4, 0, 2, 1, 4, 3, 0, 2];

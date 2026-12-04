@@ -57,7 +57,7 @@ This repository holds browser versions of the games in *Dr. Finn's Book of Solo 
 
 ## Leftover Letters rule decisions
 
-- An H from the letter chart is worth 4, as on the rulebook's chart. The game sheet's chart prints 3. The H printed in the grid stays 3, as in the rulebook's TROUGH example. Confirmed by the owner.
+- Every H is worth 3, as on the game sheet and in the rulebook's TROUGH example. The rulebook's letter chart prints 4. Confirmed by the owner.
 - A word must have at least two letters. The rulebook sets no minimum. Accepted by the owner.
 - In the app the two dice are labelled "column" and "row" at random. This replaces "the die further away sets the column".
 - The free reroll when all four letters at the dice point are crossed out does not use one of the three rerolls.
