@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#23285a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Cosmic Run</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+<style>
+:root {
+    --bg: #f4eedf;
+    --panel: #fffdf8;
+    --ink: #2d2a24;
+    --muted: #6f6656;
+    --line: #e3d9c3;
+    --brand: #23285a;
+    --brand-d: #181c42;
+    --brand-l: #e3e5f6;
+    --amber: #f0b429;
+    --amber-l: #fff3d1;
+    --red: #c2412d;
+    --red-l: #fbe6e1;
+    --ok: #2f9e57;
+    --ok-l: #e0f4e6;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 10, .08), 0 4px 14px rgba(60, 40, 10, .08);
+    --bar-h: 64px;
+
+    /* Ships */
+    --you: #1f6fd1; --you-l: #dceafc;
+    --alien: #b3263c; --alien-l: #fbe0e4;
+    /* Planets */
+    --pa: #b5562f; --pb: #7a4bb5; --pg: #23845a; --pd: #9a6a12;
+    /* Allies */
+    --ally: #4a3f8f; --ally-l: #ebe8f8;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+svg.ic { display: block; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(6px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+    background: var(--brand); color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.brand { color: inherit; text-decoration: none; font-weight: 800; font-size: 1.15rem; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.turn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.turn-label { font-size: .8rem; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { display: flex; gap: 3px; max-width: 200px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.progress i.you { background: #8fc0ff; }
+.progress i.alien { background: #ff8f9f; }
+.pill {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 999px; padding: 6px 12px; min-height: 44px; color: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap;
+}
+.icon-btn {
+    min-width: 44px; height: 44px; border-radius: 10px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-weight: 700;
+}
+.icon-btn:hover, .pill:hover { background: rgba(255, 255, 255, .24); }
+@media (max-width: 480px) {
+    .brand .bt { display: none; }
+    .topbar { gap: 8px; }
+    .pill { padding: 6px 10px; }
+}
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1180px; margin: 0 auto; padding: 10px;
+    display: grid; gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "planets" "tray" "allies" "score";
+}
+#planetCard { grid-area: planets; }
+#trayCard { grid-area: tray; }
+#allyCard { grid-area: allies; }
+#scoreCard { grid-area: score; }
+.col { display: contents; }
+@media (max-width: 899px) {
+    /* The dice tray stays above the action bar while the planets scroll past. */
+    #trayCard { position: sticky; bottom: calc(var(--bar-h) + 8px + env(safe-area-inset-bottom)); z-index: 20; box-shadow: 0 -4px 18px rgba(35, 40, 90, .16), var(--shadow); }
+}
+@media (min-width: 900px) {
+    .layout {
+        padding: 18px; gap: 16px;
+        grid-template-columns: minmax(0, 1fr) 420px;
+        grid-template-areas: none;
+        align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+}
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { font-size: 1rem; }
+.card-head small { color: var(--muted); font-size: .78rem; text-align: right; }
+
+/* ---------- Dice ---------- */
+.die {
+    flex: none; width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid #c9c0ab;
+    box-shadow: 0 2px 0 #c9c0ab; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; gap: 1px;
+}
+.die span { display: flex; align-items: center; justify-content: center; }
+.die span.pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.die.mini { width: 18px; height: 18px; padding: 2px; border-radius: 4px; box-shadow: none; gap: 0; }
+.die.mini span.pip::after { width: 3px; height: 3px; }
+.die.small { width: 26px; height: 26px; padding: 3px; border-radius: 6px; box-shadow: none; gap: 0; }
+.die.small span.pip::after { width: 4px; height: 4px; }
+.die.alien { background: var(--alien-l); border-color: var(--alien); box-shadow: 0 2px 0 var(--alien); }
+.die.alien span.pip::after { background: var(--alien); }
+.die.rolling { animation: roll .45s ease-out; }
+@keyframes roll {
+    0% { transform: rotate(-25deg) scale(.7); opacity: .2; }
+    60% { transform: rotate(8deg) scale(1.08); opacity: 1; }
+    100% { transform: none; }
+}
+
+/* ---------- Tray ---------- */
+#trayCard { padding: 10px; }
+.dice-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dslot {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 58px; padding: 3px 2px; border-radius: 12px; border: 2px solid var(--line); background: #fff;
+    transition: transform .08s ease, border-color .15s, background .15s;
+}
+.dslot:active:not(:disabled) { transform: scale(.96); }
+.dslot .cap { font-size: .7rem; font-weight: 700; color: var(--muted); line-height: 1.1; white-space: nowrap; }
+.dslot.free { border-color: #9fb0e8; }
+.dslot.sel { border-color: var(--brand); background: var(--brand-l); box-shadow: 0 0 0 3px rgba(35, 40, 90, .25); }
+.dslot.pick { border-color: var(--amber); background: var(--amber-l); box-shadow: 0 0 0 3px rgba(240, 180, 41, .35); }
+.dslot.fresh { background: #f3f6ef; border-style: dashed; border-color: #9cc98d; }
+.dslot.fresh .die { opacity: .8; }
+.dslot.fresh .cap { color: #2b6b2a; }
+.dslot.locked { background: #efe9dc; border-color: #d8cfbb; }
+.dslot.locked .die { opacity: .55; }
+.dslot.movable { border-color: var(--amber); border-style: solid; background: var(--amber-l); }
+.dslot.movable .die { opacity: 1; }
+.dslot:disabled { cursor: default; }
+.dslot.empty { border-style: dashed; color: var(--muted); font-size: .75rem; }
+.ctx { margin-top: 6px; min-height: 48px; display: flex; flex-direction: column; justify-content: center; }
+.ctx-label { font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+@media (max-width: 899px) { .dslot .die { width: 40px; height: 40px; padding: 5px; } .dslot .die span.pip::after { width: 7px; height: 7px; } }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.chip {
+    flex: 1 1 0; min-width: 52px; min-height: 46px; padding: 3px 4px; border-radius: 10px; border: 2px solid var(--c, var(--line)); background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-weight: 800; font-size: .95rem;
+}
+.chip small { font-size: .68rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.chip small.up { color: var(--ok); }
+.chip:disabled { opacity: .4; border-style: dashed; cursor: not-allowed; }
+.chip[aria-pressed="true"] { background: var(--amber-l); border-color: var(--amber); }
+.chip.pw { flex: 0 0 auto; padding: 3px 8px; flex-direction: row; gap: 6px; font-size: .8rem; font-weight: 700; --c: #b8b0de; }
+.chip.pw .n { background: var(--ally); color: #fff; border-radius: 999px; font-size: .72rem; padding: 1px 6px; }
+.chip.go { background: var(--brand); color: #fff; --c: var(--brand); }
+.chip.go small { color: #dfe3ff; }
+.chip.cancel { --c: #d8cfbb; font-size: .8rem; flex: 0 0 auto; padding: 3px 10px; }
+.chip.go { flex: 0 0 auto; padding: 3px 14px; }
+.note { font-size: .85rem; color: var(--muted); }
+.note strong { color: var(--ink); }
+.alien-row { display: flex; align-items: center; gap: 12px; min-height: 66px; }
+.alien-row .txt { flex: 1; min-width: 0; font-size: .88rem; color: var(--muted); }
+.alien-row .txt strong { color: var(--ink); display: block; font-size: .95rem; }
+
+/* ---------- Planets ---------- */
+#planetCard { padding: 10px 6px; }
+.planets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.pcol { --pc: var(--pa); display: flex; flex-direction: column; align-items: center; min-width: 0; position: relative; }
+.pcol.p1 { --pc: var(--pb); } .pcol.p2 { --pc: var(--pg); } .pcol.p3 { --pc: var(--pd); }
+.sspace {
+    height: 26px; min-width: 44px; padding: 0 6px; border-radius: 6px 6px 14px 14px; border: 2px solid #9d9483; background: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 3px; font-weight: 800; font-size: .85rem; color: var(--muted);
+}
+.sspace .g { font-size: .72rem; color: var(--pc); }
+@media (max-width: 899px) { .sspace { display: none; } }
+.sspace.you { border-color: var(--you); background: var(--you-l); color: var(--you); }
+.sspace.alien { border-color: var(--alien); background: var(--alien-l); color: var(--alien); }
+.track { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; }
+.track.al { height: calc(5 * var(--pitch)); justify-content: flex-end; margin-top: 4px; }
+.track.yo { min-height: calc(6 * var(--pitch)); justify-content: flex-start; }
+.planets { --pitch: 20px; --shipw: 36px; --shiph: 19px; }
+.srow { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(var(--pitch) - 1px); }
+.ship { position: relative; width: var(--shipw); height: var(--shiph); display: flex; align-items: center; justify-content: center; }
+.ship svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ship svg use { fill: #fff; stroke: #6f6656; stroke-width: 1.4; }
+.ship b { position: relative; font-size: .66rem; font-weight: 800; line-height: 1; color: var(--ink); letter-spacing: -.02em; }
+.ship.al b { margin-top: -4px; }
+.ship.yo b { margin-top: 5px; }
+.ship.al.fill svg use { fill: var(--alien); stroke: #7a1424; }
+.ship.yo.fill svg use { fill: var(--you); stroke: #0e3f7d; }
+.ship.fill b { color: #fff; }
+.ship.next.al svg use { stroke: var(--alien); stroke-width: 2.4; fill: var(--alien-l); }
+.ship.next.yo svg use { stroke: var(--you); stroke-width: 2.4; fill: var(--you-l); }
+.ship.pv svg use { fill: #ffe08a; stroke: #a87700; stroke-width: 2.2; }
+.ship.pv b { color: #5a3e00; }
+.ship.x { opacity: .45; }
+.ship.x::after {
+    content: ""; position: absolute; inset: 1px 4px; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #5f5a50 calc(50% - 1px), #5f5a50 calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), #5f5a50 calc(50% - 1px), #5f5a50 calc(50% + 1px), transparent calc(50% + 1px));
+}
+.ship.pop svg { animation: pop .4s ease-out; }
+@keyframes pop { 0% { transform: scale(.4); } 70% { transform: scale(1.18); } 100% { transform: none; } }
+.pts {
+    position: absolute; left: calc(50% + var(--shipw) / 2 + 1px); top: 50%; transform: translateY(-50%);
+    min-width: 20px; height: 18px; padding: 0 3px; border-radius: 4px 4px 9px 9px; border: 1.5px solid #8a8070; background: #fff;
+    font-size: .64rem; font-weight: 800; display: flex; align-items: center; justify-content: center; color: var(--ink);
+}
+.pts.got { background: var(--you); border-color: var(--you); color: #fff; }
+.planet {
+    position: relative; width: 66px; height: 66px; margin: 3px 0 2px; border-radius: 50%; border: 3px solid rgba(0, 0, 0, .25); padding: 0;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pc) 55%, #fff) 0%, var(--pc) 60%, color-mix(in srgb, var(--pc) 70%, #000) 100%);
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+}
+.planet .gl { font-size: 1.35rem; font-weight: 800; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); font-family: Georgia, "Times New Roman", serif; }
+.planet .val {
+    position: absolute; top: -6px; right: -10px; min-width: 26px; height: 24px; padding: 0 3px; border-radius: 5px 5px 12px 12px;
+    background: #fff; color: var(--ink); border: 2px solid var(--pc); font-size: .78rem; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.planet .pd { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 58px; min-height: 18px; }
+.planet .pd .die.fresh { outline: 2px dashed #fff; outline-offset: 0; }
+.planet .req { font-size: .62rem; font-weight: 700; background: rgba(0, 0, 0, .28); border-radius: 6px; padding: 1px 4px; white-space: nowrap; }
+.planet.target { box-shadow: 0 0 0 4px var(--amber), 0 2px 6px rgba(0, 0, 0, .2); }
+.planet.pickable { box-shadow: 0 0 0 4px var(--alien), 0 2px 6px rgba(0, 0, 0, .2); animation: throb 1.2s ease-in-out infinite; }
+@keyframes throb { 50% { box-shadow: 0 0 0 7px rgba(179, 38, 60, .35), 0 2px 6px rgba(0, 0, 0, .2); } }
+.planet.done { filter: grayscale(.75); opacity: .75; }
+.planet.moon::before {
+    content: ""; position: absolute; left: -8px; top: -4px; width: 20px; height: 20px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #d9d3c6, #8f877a); border: 2px solid rgba(0, 0, 0, .25);
+}
+.pstat { font-size: .7rem; font-weight: 700; color: var(--muted); min-height: 16px; text-align: center; line-height: 1.15; margin-bottom: 2px; }
+.pstat.up { color: var(--ok); }
+.pstat.you { color: var(--you); }
+.pstat.alien { color: var(--alien); }
+.planet-key { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; margin-top: 8px; font-size: .74rem; color: var(--muted); }
+.planet-key span { display: inline-flex; align-items: center; gap: 4px; }
+.planet-key .ship { --shipw: 20px; --shiph: 14px; }
+@media (min-width: 900px) {
+    #planetCard { padding: 14px 10px; }
+    .planets { --pitch: 30px; --shipw: 42px; --shiph: 28px; gap: 8px; }
+    .ship b { font-size: .78rem; }
+    .planet { width: 104px; height: 104px; }
+    .planet .gl { font-size: 1.9rem; }
+    .planet .val { min-width: 32px; height: 30px; font-size: .95rem; right: -12px; }
+    .planet .pd { max-width: 84px; gap: 3px; }
+    .planet .pd .die.mini { width: 22px; height: 22px; }
+    .planet .req { font-size: .72rem; }
+    .pts { min-width: 26px; height: 22px; font-size: .76rem; }
+    .pstat { font-size: .8rem; }
+    .sspace { height: 32px; min-width: 56px; font-size: 1rem; }
+}
+
+/* ---------- Allies ---------- */
+.allies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ally {
+    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; row-gap: 3px; align-items: center;
+    text-align: left; padding: 7px 8px; border-radius: 12px; border: 2px solid var(--line); background: #fff; min-height: 58px;
+}
+.ally .die { grid-row: 1 / span 2; }
+.ally .an { font-weight: 700; font-size: .82rem; line-height: 1.15; }
+.ally .stars { display: flex; align-items: center; gap: 4px; }
+.ally .stars .sc { margin-left: auto; font-size: .7rem; font-weight: 800; color: var(--ally); }
+.star { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; color: #8a8070; }
+.star svg { width: 16px; height: 16px; }
+.star.on { color: var(--ally); box-shadow: inset 0 0 0 2px var(--ally); background: var(--ally-l); }
+.star.pend { color: var(--ally); box-shadow: inset 0 0 0 2px var(--ally); background: #fff; outline: 2px dashed #9cc98d; outline-offset: 1px; }
+.star.used { color: #8a8070; box-shadow: inset 0 0 0 2px #8a8070; }
+.star.used::after {
+    content: ""; position: absolute; inset: 2px; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), var(--red) calc(50% - 1px), var(--red) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), var(--red) calc(50% - 1px), var(--red) calc(50% + 1px), transparent calc(50% + 1px));
+}
+.ally.target { border-color: var(--amber); background: var(--amber-l); box-shadow: 0 0 0 3px rgba(240, 180, 41, .35); }
+.ally.ready { border-color: #b8b0de; }
+.ally.active { border-color: var(--ally); background: var(--ally-l); box-shadow: 0 0 0 3px rgba(74, 63, 143, .25); }
+.ally:disabled { opacity: .55; cursor: not-allowed; }
+@media (min-width: 900px) { .allies { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Score ---------- */
+.scrows { display: flex; flex-direction: column; }
+.scrow { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--line); min-height: 40px; font-size: .9rem; }
+.scrow .sn { flex: 1; min-width: 0; font-weight: 700; }
+.scrow .sn small { display: block; font-weight: 500; color: var(--muted); font-size: .76rem; }
+.scrow b { font-size: 1.05rem; min-width: 2.2em; text-align: right; }
+.scrow b.neg { color: var(--red); }
+.scrow .gdot { width: 26px; height: 26px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-family: Georgia, serif; }
+.stotal { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 4px 0; }
+.stotal .tt { font-weight: 800; }
+.stotal .tt small { display: block; font-weight: 600; color: var(--muted); font-size: .78rem; }
+.stotal b { font-size: 1.5rem; }
+
+/* ---------- Action bar ---------- */
+.actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    background: rgba(255, 253, 248, .97); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.ab-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.status { flex: 1; min-width: 0; font-size: .88rem; font-weight: 600; line-height: 1.25; }
+.status small { display: block; font-weight: 500; color: var(--muted); font-size: .76rem; }
+.status.bad small { color: var(--red); font-weight: 600; }
+.btn { border: none; border-radius: 12px; padding: 0 14px; height: 48px; font-weight: 700; white-space: nowrap; }
+.btn.primary { background: var(--brand); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--brand-d); }
+.btn.alien { background: var(--alien); color: #fff; }
+.btn.secondary { background: #fff; border: 1px solid var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #f6f1e6; }
+.btn.danger { background: var(--red); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.pulse:not(:disabled) { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(35, 40, 90, .45); } 50% { box-shadow: 0 0 0 6px rgba(35, 40, 90, 0); } }
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; top: calc(62px + env(safe-area-inset-top)); z-index: 60;
+    transform: translate(-50%, -14px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 480px); width: max-content;
+    padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600;
+    background: #2d2a24; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal.open ~ .toast { top: calc(14px + env(safe-area-inset-top)); }
+.toast.warn { background: var(--red); }
+.toast.good { background: var(--brand-d); }
+.toast.alien { background: var(--alien); }
+
+/* ---------- Modals ---------- */
+.modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(20, 18, 40, .5);
+}
+.modal.open { display: flex; animation: fade .18s ease-out; }
+.sheet {
+    background: var(--panel); width: 100%; max-width: 580px; max-height: 92vh; max-height: 92dvh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: up .22s ease-out;
+}
+@media (min-width: 640px) {
+    .modal { align-items: center; padding: 20px; }
+    .sheet { border-radius: 18px; padding: 22px; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(30px); opacity: .5; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 1.25rem; }
+.close-x { border: none; background: #f1ead9; border-radius: 10px; width: 44px; height: 44px; font-size: 1.1rem; flex: none; }
+.sheet p { margin: 6px 0; }
+.sheet h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sheet ol, .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet li { margin: 4px 0; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+table.simple { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0; }
+table.simple th, table.simple td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: middle; }
+table.simple th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+table.simple td.num, table.simple th.num { text-align: right; white-space: nowrap; }
+.final { text-align: center; padding: 8px 0 4px; }
+.final .big { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--brand); }
+.final .big.lost { color: var(--alien); font-size: 2.2rem; }
+.final .rank { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+.final .why { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.ladder div { text-align: center; border-radius: 10px; padding: 6px 2px; background: #f3ecdc; font-size: .78rem; color: var(--muted); }
+.ladder div b { display: block; font-size: .85rem; color: var(--ink); }
+.ladder div.on { background: var(--brand); color: #dfe3ff; }
+.ladder div.on b { color: #fff; }
+.sheet .die.small { display: inline-grid; vertical-align: middle; margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <!-- Your ship points up toward the planet above it. -->
+        <symbol id="s-yo" viewBox="0 0 32 22" preserveAspectRatio="none"><path d="M16 .8 19 6.5v5.2l5.6 3.6V21l-5.6-2.2-3 2.6-3-2.6L7.4 21v-5.7l5.6-3.6V6.5z" vector-effect="non-scaling-stroke"/></symbol>
+        <!-- The alien ship points down toward the planet below it. -->
+        <symbol id="s-al" viewBox="0 0 32 22" preserveAspectRatio="none"><path d="M2 2.2 9 4.6 12.2 1h7.6L23 4.6l7-2.4-2.2 7.6-6.6 5.4L16 21.2l-5.2-6L4.2 9.8z" vector-effect="non-scaling-stroke"/></symbol>
+        <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1.5 2.1 5.4 5.3-2.4-2.4 5.3 5.5 2.2-5.5 2.2 2.4 5.3-5.3-2.4L12 22.5l-2.1-5.4-5.3 2.4 2.4-5.3L1.5 12l5.5-2.2-2.4-5.3 5.3 2.4z"/></symbol>
+    </defs>
+</svg>
+
+<header class="topbar">
+    <a class="brand" href="../" title="All games" aria-label="Cosmic Run. Back to all games"><span aria-hidden="true">🚀</span><span class="bt">Cosmic Run</span></a>
+    <div class="turn">
+        <div class="turn-label" id="turnLabel">Turn 1</div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+    <button class="pill" id="scorePill" title="Show the score breakdown">Score 0</button>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="newBtn" aria-label="New game">New</button>
+</header>
+
+<main class="layout">
+    <!-- On phones both columns use display: contents and the grid areas set the order. -->
+    <div class="col col-l">
+    <section class="card" id="planetCard" aria-label="Planets and ship tracks">
+        <div class="planets" id="planets"></div>
+        <div class="planet-key">
+            <span><span class="ship al fill"><svg><use href="#s-al"/></svg></span>Alien ships, above</span>
+            <span><span class="ship yo fill"><svg><use href="#s-yo"/></svg></span>Your ships, below</span>
+            <span><span class="ship yo pv"><svg><use href="#s-yo"/></svg></span>Moves this turn</span>
+        </div>
+    </section>
+    <section class="card" id="allyCard" aria-label="Allies">
+        <div class="card-head"><h2>Allies</h2><small>A die goes on the ally with its number</small></div>
+        <div class="allies" id="allies"></div>
+    </section>
+    </div>
+
+    <div class="col col-r">
+    <section class="card" id="trayCard" aria-label="Dice">
+        <div id="trayTop"></div>
+        <div class="ctx" id="ctx"></div>
+    </section>
+    <section class="card" id="scoreCard" aria-label="Score">
+        <div class="card-head"><h2>Score</h2><small>Planets and unused powers</small></div>
+        <div id="scoreBody"></div>
+    </section>
+    </div>
+</main>
+
+<div class="actionbar">
+    <div class="ab-inner">
+        <div class="status" id="status" aria-live="polite"></div>
+        <button class="btn secondary" id="undoBtn">Undo</button>
+        <button class="btn primary" id="mainBtn">Roll dice</button>
+    </div>
+</div>
+
+<!-- How to play -->
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="rulesTitle">How to play Cosmic Run</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>Race your ships to four planets before the alien ships get there. You and the alien take turns. You go first. The game ends when every planet has been reached.</p>
+
+        <h3>Your turn</h3>
+        <ol>
+            <li>Roll all four dice.</li>
+            <li>Place one or more of the rolled dice on planets or allies. You must place at least one die after every roll.</li>
+            <li>Reroll the dice you did not place. Place one or more again. Repeat until all four dice are placed.</li>
+            <li>When all dice are placed, each planet checks its requirement. Your ship moves once for each time the requirement is met.</li>
+        </ol>
+
+        <h3>Planet requirements</h3>
+        <table class="simple">
+            <tr><th>Planet</th><th>One ship move needs</th><th class="num">Value</th></tr>
+            <tr><td>α Alpha</td><td>A die that matches the number on your next ship. The ships show 1 to 6 in order. A 1, 2 and 3 move the ship three times.</td><td class="num">7</td></tr>
+            <tr><td>β Beta</td><td>Two dice of the same value. Two pairs move the ship twice.</td><td class="num">12</td></tr>
+            <tr><td>γ Gamma</td><td>Three dice of the same value.</td><td class="num">15</td></tr>
+            <tr><td>δ Delta</td><td>Four dice of the same value.</td><td class="num">20</td></tr>
+        </table>
+        <p>The order of placing does not matter. Extra dice on a planet are wasted.</p>
+
+        <h3>Allies and powers</h3>
+        <p>Each die placed on an ally circles one of its three power icons. Each circled icon gives one use of the power. Dice placed on an ally with three circled icons have no effect.</p>
+        <table class="simple" id="powerTable"></table>
+        <p>After each roll you may use any number of powers you have gained. A used power is crossed out. You cannot use powers on the alien's die.</p>
+
+        <h3>The alien's turn</h3>
+        <ul>
+            <li>The alien rolls one die.</li>
+            <li>Every alien ship whose next ship icon shows that number moves one step. "1/2" means a 1 or a 2.</li>
+            <li>If no next alien ship matches, you choose one alien ship to move.</li>
+        </ul>
+
+        <h3>Reaching planets</h3>
+        <ul>
+            <li>If your ship reaches a planet first, you score the planet's value.</li>
+            <li>If the alien reaches a planet first, you score a negative number. It is your best point icon on that track minus the planet's value. Example: on β you reached the 10 icon, so you score 10 − 12 = −2.</li>
+            <li><strong>Special circumstance:</strong> if the alien reaches a planet before your ship reaches that planet's first point icon, you lose the game at once.</li>
+            <li>After a planet is reached, all other ships at that planet are crossed off.</li>
+        </ul>
+
+        <h3>Scoring</h3>
+        <ul>
+            <li>Planets: add the four planet scores.</li>
+            <li>Allies: each ally scores 1, 3 or 6 points for 1, 2 or 3 circled powers that you did not use.</li>
+        </ul>
+
+        <h3>Titles</h3>
+        <table class="simple">
+            <tr><th>Score</th><th>Title</th></tr>
+            <tr><td>50 or more</td><td>General</td></tr>
+            <tr><td>40 to 49</td><td>Colonel</td></tr>
+            <tr><td>30 to 39</td><td>Major</td></tr>
+            <tr><td>Under 30</td><td>Captain</td></tr>
+        </table>
+
+        <h3>How this app reads the rules</h3>
+        <ul>
+            <li>A die can go only on the ally with the same number. The book's examples place a die on "its corresponding ally".</li>
+            <li>Circled powers stay until you use them, on this turn or a later turn. Unused circled powers score at the end.</li>
+            <li>A power circled on a roll can be used from the next roll on. The rules say powers are used after a roll and before placing.</li>
+            <li>Placements on a roll are not final until you press Reroll or End turn. You may use powers at any time before that.</li>
+            <li>Move dice: one use lets you move any dice placed on planets on earlier rolls of this turn. Dice on allies stay, because their powers are already circled.</li>
+            <li>Moved dice do not count as the die you must place after a roll.</li>
+            <li>You cannot place dice on a planet that has already been reached.</li>
+            <li>You reach a point icon when you fill the ship beside it. You reach the planet when you fill the ship next to the planet.</li>
+            <li>If several alien ships move at once, they move in the order α, β, γ, δ.</li>
+            <li>If you lose under the special circumstance, the game has no score and no title.</li>
+        </ul>
+
+        <h3>Using this app</h3>
+        <ul>
+            <li>Tap a die, then tap a planet or ally. You can also tap the buttons that appear under the dice.</li>
+            <li>The buttons show what each planet would gain. Yellow ships show the moves the dice on a planet will make.</li>
+            <li>Tap a placed die to take it back before you press Reroll or End turn.</li>
+            <li>To use a power, tap it under the dice or tap the ally. Then tap the die to change.</li>
+            <li><strong>Undo</strong> takes back your last roll, power or alien move. Dice results are fixed by the saved game, so Undo does not change them.</li>
+            <li>Your game is saved on this device.</li>
+        </ul>
+        <div class="btn-row"><button class="btn primary" data-close>Start playing</button></div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="resultsTitle">Final score</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="resultsBody"></div>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>View board</button>
+            <button class="btn primary" id="playAgain">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm new game -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet">
+        <div class="sheet-head"><h2 id="confirmTitle">Start a new game?</h2></div>
+        <p>Your current game will be lost.</p>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>Keep playing</button>
+            <button class="btn danger" id="confirmNew">New game</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ================= Rules data (from the game sheet) =================
+// Ship tracks are listed from the ship furthest from the planet to the ship next to the planet.
+// Alien ships sit above each planet; their labels are the die values that move them.
+// Your ships sit below each planet; pts is the point icon printed beside that ship.
+const PLANETS = [
+    { g: 'α', name: 'Alpha', value: 7, req: 1,
+      alien: ['6', '1/2', '3'],
+      you: [{ n: 1 }, { n: 2 }, { n: 3, pts: 2 }, { n: 4 }, { n: 5, pts: 4 }, { n: 6 }] },
+    { g: 'β', name: 'Beta', value: 12, req: 2,
+      alien: ['3/4', '1/4', '5/6', '4/5'],
+      you: [{}, { pts: 5 }, {}, { pts: 10 }, {}] },
+    { g: 'γ', name: 'Gamma', value: 15, req: 3,
+      alien: ['5', '6', '3/5', '2'],
+      you: [{ pts: 3 }, { pts: 6 }, { pts: 13 }, {}] },
+    { g: 'δ', name: 'Delta', value: 20, req: 4,
+      alien: ['1/2', '3/4', '2/6', '5', '1/2'],
+      you: [{ pts: 8 }, { pts: 18 }, {}] },
+];
+const ALLIES = [
+    { face: 1, key: 'move', name: 'Move dice', desc: 'Move any placed dice to other planets or allies.' },
+    { face: 2, key: 're1', name: 'Reroll 1 die', desc: 'Reroll one unplaced die.' },
+    { face: 3, key: 're2', name: 'Reroll 1–2 dice', desc: 'Reroll one or two unplaced dice.' },
+    { face: 4, key: 'flip', name: 'Flip a die', desc: 'Turn one unplaced die to its opposite side. 1 and 6, 2 and 5, 3 and 4 are opposite.' },
+    { face: 5, key: 'adj', name: 'Adjust a die ±1', desc: 'Change one unplaced die up or down by 1. A 1 cannot become a 6, and a 6 cannot become a 1.' },
+    { face: 6, key: 'any', name: 'Turn to any value', desc: 'Turn one unplaced die to any value.' },
+];
+const ALLY_POINTS = [0, 1, 3, 6];
+const REQ_TEXT = { 2: 'Pair', 3: '3 alike', 4: '4 alike' };
+const TITLES = [
+    { min: 50, name: 'General', range: '50+' },
+    { min: 40, name: 'Colonel', range: '40–49' },
+    { min: 30, name: 'Major', range: '30–39' },
+    { min: -Infinity, name: 'Captain', range: 'Under 30' },
+];
+const titleFor = t => TITLES.find(x => t >= x.min).name;
+const alienMatches = (label, v) => label.split('/').map(Number).includes(v);
+
+// Number of ship moves the given dice values make at planet p when `filled` ships are already filled.
+function planetMoves(p, values, filled) {
+    const P = PLANETS[p];
+    const left = P.you.length - filled;
+    if (left <= 0) return 0;
+    const cnt = [0, 0, 0, 0, 0, 0, 0];
+    for (const v of values) cnt[v]++;
+    let m = 0;
+    if (P.req === 1) {
+        let next = P.you[filled].n;
+        while (m < left && cnt[next] > 0) { cnt[next]--; m++; next++; }
+    } else {
+        for (let v = 1; v <= 6; v++) m += Math.floor(cnt[v] / P.req);
+    }
+    return Math.min(m, left);
+}
+// Best point icon reached on your track at planet p, or null if none.
+function bestPoints(p, filled) {
+    let best = null;
+    PLANETS[p].you.forEach((s, i) => { if (i < filled && s.pts != null) best = s.pts; });
+    return best;
+}
+function scoreGame(g) {
+    const planets = g.pts.map(x => x == null ? 0 : x);
+    const allies = g.allies.map(a => ALLY_POINTS[Math.max(0, a.c - a.u)]);
+    const total = planets.reduce((s, x) => s + x, 0) + allies.reduce((s, x) => s + x, 0);
+    return { planets, allies, total };
+}
+
+// ================= Random numbers =================
+// mulberry32. The state is stored in the saved game so reloads and Undo repeat the same rolls.
+function rand() {
+    let t = (game.rng = (game.rng + 0x6D2B79F5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const d6 = () => Math.floor(rand() * 6) + 1;
+
+// ================= Game state =================
+const SAVE_KEY = 'cosmicrun.save.v1';
+const SEEN_KEY = 'cosmicrun.seenRules';
+let game = null;
+let history = [];
+const ui = {
+    sel: null,          // index of the selected die
+    power: null,        // { a: ally index, picks: [die indexes] }
+    anim: new Set(),    // dice to animate
+    animAlien: false,
+    freshShips: [],     // [side, planet, index] filled on the last action
+    resultsShown: false,
+};
+
+function blankDice() { return [0, 1, 2, 3].map(() => ({ v: 1, at: null, fresh: false, counted: false })); }
+function newGame() {
+    game = {
+        v: 1,
+        rng: (Math.random() * 4294967296) >>> 0,
+        turn: 1, roll: 0, phase: 'start',
+        dice: blankDice(),
+        you: [0, 0, 0, 0], alien: [0, 0, 0, 0],
+        done: [null, null, null, null], pts: [null, null, null, null],
+        allies: ALLIES.map(() => ({ c: 0, u: 0 })),
+        moving: false, alienDie: null, alienMoved: [], lastMoves: null, lost: null,
+    };
+    history = [];
+    resetUi();
+    ui.resultsShown = false;
+    closeAllModals();
+    render();
+}
+function resetUi() { ui.sel = null; ui.power = null; ui.anim = new Set(); ui.animAlien = false; ui.freshShips = []; }
+const active = p => game.done[p] == null;
+const unplaced = () => game.dice.map((d, i) => i).filter(i => game.dice[i].at == null);
+const freshCount = () => game.dice.filter(d => d.fresh).length;
+const pendingCircles = a => game.dice.filter(d => d.at === 'ally' && !d.counted && d.v === a + 1).length;
+const powerLeft = a => game.allies[a].c - game.allies[a].u;
+const diceOn = p => game.dice.filter(d => d.at === p).map(d => d.v);
+const movableDie = i => game.moving && !game.dice[i].fresh && typeof game.dice[i].at === 'number';
+
+function pushHistory() {
+    history.push(JSON.stringify(game));
+    if (history.length > 80) history.shift();
+}
+function undo() {
+    if (!history.length) return;
+    game = JSON.parse(history.pop());
+    resetUi();
+    ui.resultsShown = false;
+    closeAllModals();
+    render();
+    toast('Last step taken back.');
+}
+
+// ---------- Player turn ----------
+function rollDice(idxs) { for (const i of idxs) { game.dice[i].v = d6(); ui.anim.add(i); } }
+function hideToast() { clearTimeout(toast.timer); $('#toast').className = 'toast'; }
+function startTurn() {
+    hideToast();
+    pushHistory();
+    resetUi();
+    game.phase = 'place';
+    game.roll = 1;
+    game.dice = blankDice();
+    game.alienDie = null; game.alienMoved = []; game.lastMoves = null;
+    rollDice([0, 1, 2, 3]);
+    render();
+}
+function canTarget(i, target) {
+    const d = game.dice[i];
+    if (target === 'ally') return d.at !== 'ally';
+    return active(target) && d.at !== target;
+}
+function placeDie(i, target) {
+    const d = game.dice[i];
+    if (target === 'ally') {
+        if (d.at === 'ally') return false;
+    } else if (!active(target)) {
+        toast(`Planet ${PLANETS[target].g} has been reached. Place the die somewhere else.`, 'warn');
+        return false;
+    }
+    if (d.at == null) d.fresh = true;
+    else if (!d.fresh && !movableDie(i)) return false;
+    d.at = target;
+    if (target === 'ally') d.counted = false;
+    ui.sel = null;
+    render();
+    return true;
+}
+function takeBack(i) {
+    const d = game.dice[i];
+    if (!d.fresh) return;
+    d.at = null; d.fresh = false; d.counted = false;
+    ui.sel = i;
+    render();
+}
+function commitRoll() {
+    if (game.phase !== 'place') return;
+    if (!freshCount()) { toast('Place at least one of the rolled dice first.', 'warn'); return; }
+    pushHistory();
+    const gained = [];
+    for (const d of game.dice) {
+        if (d.at === 'ally' && !d.counted) {
+            d.counted = true;
+            const a = game.allies[d.v - 1];
+            if (a.c < 3) { a.c++; gained.push(ALLIES[d.v - 1].name); }
+        }
+        d.fresh = false;
+    }
+    game.moving = false;
+    ui.sel = null; ui.power = null;
+    const rest = unplaced();
+    if (rest.length) {
+        game.roll++;
+        rollDice(rest);
+        if (gained.length) toast(`Power gained: ${gained.join(', ')}. You can use it from now on.`, 'good');
+        render();
+    } else {
+        endTurn(gained);
+    }
+}
+function endTurn(gained) {
+    const moved = [];
+    ui.freshShips = [];
+    for (let p = 0; p < 4; p++) {
+        if (!active(p)) continue;
+        const m = planetMoves(p, diceOn(p), game.you[p]);
+        for (let k = 0; k < m; k++) ui.freshShips.push(['yo', p, game.you[p] + k]);
+        game.you[p] += m;
+        if (m) moved.push(`${PLANETS[p].g} ${m === 1 ? 'one step' : m + ' steps'}`);
+        if (game.you[p] === PLANETS[p].you.length) {
+            game.done[p] = 'you';
+            game.pts[p] = PLANETS[p].value;
+        }
+    }
+    game.lastMoves = moved;
+    game.dice = blankDice();
+    let msg = moved.length ? `Your ships moved: ${moved.join(', ')}.` : 'No ship moved this turn.';
+    const reached = [0, 1, 2, 3].filter(p => game.done[p] === 'you' && ui.freshShips.some(s => s[1] === p));
+    if (reached.length) msg += ` You reached ${reached.map(p => PLANETS[p].g).join(' and ')} first.`;
+    if (gained && gained.length) msg += ` Power gained: ${gained.join(', ')}.`;
+    if (game.done.every(x => x)) game.phase = 'over';
+    else game.phase = 'alien';
+    render();
+    toast(msg, 'good');
+    if (game.phase === 'over') showResultsSoon();
+}
+
+// ---------- Powers ----------
+function powerUsable(a) {
+    if (game.phase !== 'place' || powerLeft(a) <= 0) return false;
+    if (ALLIES[a].key === 'move') return !game.moving && game.dice.some((d, i) => !d.fresh && typeof d.at === 'number');
+    return unplaced().length > 0;
+}
+function startPower(a) {
+    if (!powerUsable(a)) {
+        if (powerLeft(a) <= 0) toast(`${ALLIES[a].name}: no circled power left to use.`);
+        else if (ALLIES[a].key === 'move') toast(game.moving ? 'Move dice is already active on this roll.' : 'Move dice needs dice placed on planets on an earlier roll of this turn.');
+        else toast('This power needs an unplaced die.');
+        return;
+    }
+    if (ui.power && ui.power.a === a) { ui.power = null; render(); return; }
+    ui.sel = null;
+    if (ALLIES[a].key === 'move') {
+        pushHistory();
+        game.allies[a].u++;
+        game.moving = true;
+        ui.power = null;
+        render();
+        toast('Move dice is active. Tap a yellow die, then its new planet or ally.', 'good');
+        return;
+    }
+    ui.power = { a, picks: [] };
+    render();
+}
+function powerPick(i) {
+    const P = ui.power, key = ALLIES[P.a].key;
+    if (game.dice[i].at != null) { toast('Powers change unplaced dice only.'); return; }
+    if (key === 're2') {
+        const k = P.picks.indexOf(i);
+        if (k >= 0) P.picks.splice(k, 1);
+        else if (P.picks.length < 2) P.picks.push(i);
+        else toast('You can choose up to two dice.');
+        render();
+        return;
+    }
+    if (key === 're1') { applyPower(() => rollDice([i])); return; }
+    if (key === 'flip') { applyPower(() => { game.dice[i].v = 7 - game.dice[i].v; ui.anim.add(i); }); return; }
+    P.picks = [i]; // adj and any choose a value next
+    render();
+}
+function applyPower(fn) {
+    const a = ui.power.a;
+    pushHistory();
+    game.allies[a].u++;
+    fn();
+    ui.power = null;
+    render();
+    toast(`${ALLIES[a].name} used.`, 'good');
+}
+function setValue(v) {
+    const i = ui.power.picks[0];
+    applyPower(() => { game.dice[i].v = v; ui.anim.add(i); });
+}
+
+// ---------- Alien turn ----------
+function alienRoll() {
+    pushHistory();
+    resetUi();
+    const v = d6();
+    game.alienDie = v;
+    ui.animAlien = true;
+    const matches = [0, 1, 2, 3].filter(p => active(p) && alienMatches(PLANETS[p].alien[game.alien[p]], v));
+    if (!matches.length) {
+        game.phase = 'pick';
+        game.alienMoved = [];
+        render();
+        toast(`The alien rolled ${v}. No next alien ship shows ${v}. Choose one alien ship to move.`, 'alien');
+        return;
+    }
+    game.alienMoved = [];
+    for (const p of matches) { moveAlien(p); if (game.lost != null) break; }
+    afterAlien(`The alien rolled ${v}. Alien ships moved at ${matches.map(p => PLANETS[p].g).join(' and ')}.`);
+}
+function alienPick(p) {
+    if (game.phase !== 'pick' || !active(p)) return;
+    pushHistory();
+    ui.freshShips = [];
+    moveAlien(p);
+    afterAlien(`You moved the alien ship at ${PLANETS[p].g}.`);
+}
+function moveAlien(p) {
+    ui.freshShips.push(['al', p, game.alien[p]]);
+    game.alien[p]++;
+    game.alienMoved.push(p);
+    if (game.alien[p] === PLANETS[p].alien.length) {
+        game.done[p] = 'alien';
+        const best = bestPoints(p, game.you[p]);
+        if (best == null) { game.lost = p; game.pts[p] = null; }
+        else game.pts[p] = best - PLANETS[p].value;
+    }
+}
+function afterAlien(msg) {
+    const hit = game.alienMoved.filter(p => game.done[p] === 'alien');
+    if (game.lost != null) {
+        game.phase = 'over';
+        render();
+        toast(`The alien reached ${PLANETS[game.lost].g} before your first point icon. You lose the game.`, 'warn');
+        showResultsSoon();
+        return;
+    }
+    if (hit.length) msg += ` The alien reached ${hit.map(p => `${PLANETS[p].g} (${game.pts[p]})`).join(' and ')}.`;
+    if (game.done.every(x => x)) game.phase = 'over';
+    else { game.phase = 'start'; game.turn++; }
+    render();
+    toast(msg, 'alien');
+    if (game.phase === 'over') showResultsSoon();
+}
+function showResultsSoon() { setTimeout(() => { if (game.phase === 'over' && !ui.resultsShown) openResults(); }, 900); }
+
+// ================= Helpers =================
+const $ = s => document.querySelector(s);
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieHTML(v, cls = '', label = true) {
+    let h = '';
+    for (let i = 0; i < 9; i++) h += `<span class="${PIPS[v].includes(i) ? 'pip' : ''}"></span>`;
+    return `<div class="die ${cls}" ${label ? `role="img" aria-label="Die showing ${v}"` : 'aria-hidden="true"'}>${h}</div>`;
+}
+const starSvg = '<svg aria-hidden="true"><use href="#i-star"/></svg>';
+const where = at => at == null ? '' : at === 'ally' ? 'Ally' : PLANETS[at].g;
+function toast(msg, type = '') {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.className = `toast ${type}`; }, 3200);
+}
+function openModal(id) { $('#' + id).classList.add('open'); const f = $('#' + id).querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+function closeModal(id) { $('#' + id).classList.remove('open'); }
+function closeAllModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+// ================= Rendering =================
+function render() {
+    if (ui.sel != null && (game.phase !== 'place' || (game.dice[ui.sel].at != null && !movableDie(ui.sel)))) ui.sel = null;
+    renderHeader();
+    renderPlanets();
+    renderTray();
+    renderAllies();
+    renderScore();
+    renderActionBar();
+    ui.anim.clear();
+    ui.animAlien = false;
+    ui.freshShips = [];
+    save();
+}
+
+function renderHeader() {
+    let label;
+    if (game.phase === 'over') label = game.lost != null ? 'Game lost' : 'Game over';
+    else if (game.phase === 'alien' || game.phase === 'pick') label = `Turn ${game.turn} · Alien's turn`;
+    else if (game.phase === 'place') label = `Turn ${game.turn} · Roll ${game.roll}`;
+    else label = `Turn ${game.turn} · Your turn`;
+    $('#turnLabel').textContent = label;
+    $('#progress').innerHTML = game.done.map(d => `<i class="${d || ''}"></i>`).join('');
+    $('#scorePill').textContent = game.lost != null ? 'Lost' : `Score ${scoreGame(game).total}`;
+}
+
+function shipHTML(side, p, i, label, state) {
+    const fresh = ui.freshShips.some(s => s[0] === side && s[1] === p && s[2] === i);
+    return `<span class="ship ${side} ${state}${fresh ? ' pop' : ''}"><svg aria-hidden="true" preserveAspectRatio="none"><use href="#s-${side}"/></svg>${label ? `<b>${label}</b>` : ''}</span>`;
+}
+function renderPlanets() {
+    let h = '';
+    const selD = ui.sel != null ? game.dice[ui.sel] : null;
+    PLANETS.forEach((P, p) => {
+        const done = game.done[p];
+        const dice = game.dice.filter(d => d.at === p);
+        const moves = active(p) && game.phase === 'place' ? planetMoves(p, dice.map(d => d.v), game.you[p]) : 0;
+        // Score space
+        const sc = game.pts[p];
+        let sp = `<div class="sspace ${done || ''}" role="img" aria-label="${P.name} score ${sc == null ? 'empty' : sc}"><span class="g">${P.g}</span>${sc == null ? (game.lost === p ? '✕' : '') : sc}</div>`;
+        // Alien track, furthest at the top
+        let al = '';
+        P.alien.forEach((lab, i) => {
+            let st = i < game.alien[p] ? 'fill' : done ? 'x' : i === game.alien[p] ? 'next' : '';
+            al += `<div class="srow">${shipHTML('al', p, i, lab, st)}</div>`;
+        });
+        // Planet
+        const target = selD && canTarget(ui.sel, p);
+        const pick = game.phase === 'pick' && active(p);
+        let inner = `<span class="gl" aria-hidden="true">${P.g}</span>`;
+        if (dice.length) inner += `<span class="pd">${dice.map(d => dieHTML(d.v, `mini ${d.fresh ? 'fresh' : ''}`, false)).join('')}</span>`;
+        else if (active(p)) inner += `<span class="req">${P.req === 1 ? `Needs ${P.you[game.you[p]].n}` : REQ_TEXT[P.req]}</span>`;
+        const aria = `Planet ${P.name}, value ${P.value}. ${done ? `Reached by ${done === 'you' ? 'you' : 'the alien'}.` : `${P.req === 1 ? `Needs a ${P.you[game.you[p]].n}` : `Needs ${REQ_TEXT[P.req].toLowerCase()}`}. Dice here: ${dice.map(d => d.v).join(', ') || 'none'}.`}`;
+        const planet = `<button class="planet ${p === 0 ? 'moon' : ''} ${done ? 'done' : ''} ${target ? 'target' : ''} ${pick ? 'pickable' : ''}" data-planet="${p}" aria-label="${aria}">${inner}<span class="val" aria-hidden="true">${P.value}</span></button>`;
+        // Status line
+        let stat = '', scls = '';
+        if (done === 'you') { stat = `You first: +${sc}`; scls = 'you'; }
+        else if (done === 'alien') { stat = game.lost === p ? 'Alien first: lost' : `Alien first: ${sc}`; scls = 'alien'; }
+        else if (game.phase === 'pick') { stat = `Alien next: ${P.alien[game.alien[p]]}`; scls = 'alien'; }
+        else if (dice.length) { stat = moves ? `+${moves} ship move${moves === 1 ? '' : 's'}` : 'No move yet'; scls = moves ? 'up' : ''; }
+        else stat = `${plural(P.you.length - game.you[p], 'step')} left`;
+        // Your track, nearest at the top
+        let yo = '';
+        for (let i = P.you.length - 1; i >= 0; i--) {
+            const s = P.you[i];
+            let st = i < game.you[p] ? 'fill' : done ? 'x' : (i < game.you[p] + moves) ? 'pv' : i === game.you[p] ? 'next' : '';
+            const pts = s.pts != null ? `<span class="pts ${i < game.you[p] ? 'got' : ''}" title="Point icon ${s.pts}">${s.pts}</span>` : '';
+            yo += `<div class="srow">${shipHTML('yo', p, i, s.n || '', st)}${pts}</div>`;
+        }
+        h += `<div class="pcol p${p}">${sp}<div class="track al">${al}</div>${planet}<div class="pstat ${scls}">${stat}</div><div class="track yo">${yo}</div></div>`;
+    });
+    $('#planets').innerHTML = h;
+}
+
+function renderTray() {
+    const top = $('#trayTop'), ctx = $('#ctx');
+    if (game.phase === 'over') {
+        const sc = scoreGame(game);
+        top.innerHTML = `<div class="alien-row"><div class="die" style="display:flex;align-items:center;justify-content:center;font-size:1.4rem">${game.lost != null ? '👾' : '🏁'}</div><div class="txt"><strong>${game.lost != null ? 'The alien won the race.' : `Game over. ${sc.total} points, ${titleFor(sc.total)}.`}</strong>${game.lost != null ? `The alien reached ${PLANETS[game.lost].g} before your first point icon.` : 'All four planets have been reached.'}</div></div>`;
+        ctx.innerHTML = '';
+        return;
+    }
+    if (game.phase === 'start' || game.phase === 'alien' || game.phase === 'pick') {
+        let txt;
+        if (game.phase === 'alien') txt = `<strong>Alien's turn</strong>${game.lastMoves && game.lastMoves.length ? `Your ships moved: ${game.lastMoves.join(', ')}.` : 'No ship of yours moved.'} Roll the alien die.`;
+        else if (game.phase === 'pick') txt = `<strong>The alien rolled ${game.alienDie}</strong>No next alien ship matches. Choose one to move.`;
+        else if (game.alienDie) txt = `<strong>The alien rolled ${game.alienDie}</strong>${game.alienMoved.length ? `Alien ships moved at ${game.alienMoved.map(p => PLANETS[p].g).join(' and ')}.` : ''} Now roll your four dice.`;
+        else txt = '<strong>Your turn</strong>Roll four dice to start.';
+        const die = game.alienDie && game.phase !== 'alien' ? dieHTML(game.alienDie, `alien ${ui.animAlien ? 'rolling' : ''}`) : `<div class="die" style="display:flex;align-items:center;justify-content:center;font-size:1.4rem" aria-hidden="true">${game.phase === 'alien' ? '👾' : '🚀'}</div>`;
+        top.innerHTML = `<div class="alien-row">${die}<div class="txt">${txt}</div></div>`;
+        if (game.phase === 'pick') {
+            let c = '<div class="chips" role="group" aria-label="Choose the alien ship to move">';
+            PLANETS.forEach((P, p) => {
+                if (!active(p)) return;
+                c += `<button class="chip" style="--c:var(--alien)" data-pick="${p}" aria-label="Move the alien ship at ${P.name}">${P.g}<small>Ship ${P.alien[game.alien[p]]}</small></button>`;
+            });
+            ctx.innerHTML = c + '</div>';
+        } else {
+            ctx.innerHTML = powerSummary();
+        }
+        return;
+    }
+    // Placing phase
+    let d = '<div class="dice-row">';
+    game.dice.forEach((x, i) => {
+        let cls = '', cap = '', aria = '';
+        const pk = ui.power && ui.power.picks.includes(i);
+        if (x.at == null) {
+            cls = ui.sel === i ? 'sel' : pk ? 'pick' : 'free';
+            cap = ui.power ? (pk ? 'Chosen' : 'Tap to choose') : ui.sel === i ? 'Selected' : 'Tap';
+            aria = `Die ${i + 1} showing ${x.v}, not placed`;
+        } else if (x.fresh) {
+            cls = 'fresh'; cap = `On ${where(x.at)} ↩`; aria = `Die ${i + 1} showing ${x.v}, on ${where(x.at)}. Tap to take it back`;
+        } else if (movableDie(i)) {
+            cls = ui.sel === i ? 'sel' : 'movable'; cap = `${where(x.at)} · move`; aria = `Die ${i + 1} showing ${x.v}, on ${where(x.at)}. Tap to move it`;
+        } else {
+            cls = 'locked'; cap = `On ${where(x.at)}`; aria = `Die ${i + 1} showing ${x.v}, placed on ${where(x.at)} on an earlier roll`;
+        }
+        d += `<button class="dslot ${cls}" data-die="${i}" aria-label="${aria}" ${cls === 'locked' ? 'aria-disabled="true"' : ''}>${dieHTML(x.v, ui.anim.has(i) ? 'rolling' : '', false)}<span class="cap">${cap}</span></button>`;
+    });
+    top.innerHTML = d + '</div>';
+
+    // Context row
+    if (ui.power) {
+        const A = ALLIES[ui.power.a], P = ui.power;
+        let c = `<div class="ctx-label">${A.name}: `;
+        if (A.key === 're2') c += `choose one or two unplaced dice (${P.picks.length} chosen).</div><div class="chips">`;
+        else if ((A.key === 'adj' || A.key === 'any') && P.picks.length) c += `choose the new value.</div><div class="chips">`;
+        else c += 'tap an unplaced die.</div><div class="chips">';
+        if (A.key === 're2') c += `<button class="chip go" data-reroll ${P.picks.length ? '' : 'disabled'}>Reroll<small>${plural(P.picks.length, 'die').replace('dies', 'dice')}</small></button>`;
+        if (A.key === 'adj' && P.picks.length) {
+            const v = game.dice[P.picks[0]].v;
+            c += `<button class="chip" data-val="${v - 1}" ${v > 1 ? '' : 'disabled'} aria-label="Change to ${v - 1}">−1<small>to ${v - 1}</small></button>`;
+            c += `<button class="chip" data-val="${v + 1}" ${v < 6 ? '' : 'disabled'} aria-label="Change to ${v + 1}">+1<small>to ${v + 1}</small></button>`;
+        }
+        if (A.key === 'any' && P.picks.length) {
+            const v = game.dice[P.picks[0]].v;
+            for (let k = 1; k <= 6; k++) c += `<button class="chip" style="min-width:44px" data-val="${k}" ${k === v ? 'disabled' : ''} aria-label="Change to ${k}">${k}</button>`;
+        }
+        c += A.key === 'any' && P.picks.length
+            ? '<button class="chip cancel" data-cancel aria-label="Cancel the power" style="min-width:44px;padding:3px 6px">✕</button></div>'
+            : '<button class="chip cancel" data-cancel>Cancel</button></div>';
+        ctx.innerHTML = c;
+        return;
+    }
+    if (ui.sel != null) {
+        const x = game.dice[ui.sel];
+        let c = `<div class="ctx-label">Place the ${x.v} on:</div><div class="chips" role="group" aria-label="Where to place the die">`;
+        PLANETS.forEach((P, p) => {
+            const ok = canTarget(ui.sel, p);
+            let small = '<small>Reached</small>', desc = 'reached';
+            if (active(p)) {
+                const vals = game.dice.filter((d, j) => d.at === p && j !== ui.sel).map(d => d.v);
+                const gain = planetMoves(p, [...vals, x.v], game.you[p]) - planetMoves(p, vals, game.you[p]);
+                small = gain > 0 ? `<small class="up">+${gain} move${gain > 1 ? 's' : ''}</small>` : '<small>no move</small>';
+                desc = gain > 0 ? `gains ${gain} ship move${gain > 1 ? 's' : ''}` : 'no ship move yet';
+            }
+            c += `<button class="chip" style="--c:var(--p${'abgd'[p]})" data-target="${p}" ${ok ? '' : 'disabled'} aria-label="Place on planet ${P.name}, ${desc}">${P.g}${small}</button>`;
+        });
+        const a = x.v - 1;
+        const full = game.allies[a].c + pendingCircles(a) - (x.at === 'ally' ? 1 : 0) >= 3;
+        c += `<button class="chip" style="--c:var(--ally)" data-target="ally" ${canTarget(ui.sel, 'ally') ? '' : 'disabled'} aria-label="Place on ally ${x.v}, ${ALLIES[a].name}">Ally ${x.v}<small${full ? '' : ' class="up"'}>${full ? 'no effect' : '+1 power'}</small></button>`;
+        ctx.innerHTML = c + '</div>';
+        return;
+    }
+    if (game.moving) {
+        ctx.innerHTML = '<div class="note"><strong>Move dice is active.</strong> Tap a yellow die to move it to another planet or ally.</div>';
+        return;
+    }
+    ctx.innerHTML = powerSummary();
+}
+function powerSummary() {
+    const usable = ALLIES.map((A, a) => a).filter(a => powerLeft(a) > 0);
+    if (!usable.length) return '<div class="note">No powers yet. A die placed on its ally gains a power for later rolls.</div>';
+    let c = `<div class="ctx-label">${game.phase === 'place' ? 'Your powers. Tap one to use it.' : 'Your powers. Use them after a roll on your turn.'}</div><div class="chips">`;
+    for (const a of usable) {
+        c += `<button class="chip pw" data-power="${a}" ${powerUsable(a) ? '' : 'disabled'} aria-label="${ALLIES[a].name}, ${powerLeft(a)} left">${dieHTML(a + 1, 'mini', false)}${ALLIES[a].name}<span class="n">${powerLeft(a)}</span></button>`;
+    }
+    return c + '</div>';
+}
+
+function renderAllies() {
+    const selD = ui.sel != null ? game.dice[ui.sel] : null;
+    let h = '';
+    ALLIES.forEach((A, a) => {
+        const al = game.allies[a];
+        const pend = pendingCircles(a);
+        let stars = '';
+        for (let k = 0; k < 3; k++) {
+            let st = '', lab = 'not circled';
+            if (k < al.u) { st = 'used'; lab = 'used'; }
+            else if (k < al.c) { st = 'on'; lab = 'circled, ready'; }
+            else if (k < al.c + pend) { st = 'pend'; lab = 'will be circled'; }
+            stars += `<span class="star ${st}" title="Power icon ${lab}">${starSvg}</span>`;
+        }
+        const left = Math.max(0, al.c - al.u);
+        const target = selD && selD.v === a + 1 && canTarget(ui.sel, 'ally');
+        const ready = powerUsable(a);
+        const act = ui.power && ui.power.a === a;
+        const aria = `Ally ${a + 1}, ${A.name}. ${al.c} circled, ${al.u} used.${target ? ' Tap to place the selected die here.' : ready ? ' Tap to use this power.' : ''}`;
+        h += `<button class="ally ${target ? 'target' : ''} ${ready ? 'ready' : ''} ${act ? 'active' : ''}" data-ally="${a}" aria-label="${aria}">${dieHTML(a + 1, 'small', false)}<span class="an">${A.name}</span><span class="stars">${stars}<span class="sc">${left ? `+${ALLY_POINTS[left]}` : ''}</span></span></button>`;
+    });
+    $('#allies').innerHTML = h;
+}
+
+function renderScore() {
+    const sc = scoreGame(game);
+    let h = '<div class="scrows">';
+    PLANETS.forEach((P, p) => {
+        const v = game.pts[p];
+        let det;
+        if (game.done[p] === 'you') det = 'You reached it first';
+        else if (game.done[p] === 'alien') det = game.lost === p ? 'Alien first, no point icon reached' : `Alien first. Your best icon ${bestPoints(p, game.you[p])}, minus ${P.value}`;
+        else det = `Value ${P.value}. Your ship: ${game.you[p]} of ${P.you.length}. Alien: ${game.alien[p]} of ${P.alien.length}.`;
+        h += `<div class="scrow"><span class="gdot" style="background:var(--p${'abgd'[p]})" aria-hidden="true">${P.g}</span><span class="sn">${P.name}<small>${det}</small></span><b class="${v < 0 ? 'neg' : ''}">${v == null ? '–' : v}</b></div>`;
+    });
+    const allyPts = sc.allies.reduce((s, x) => s + x, 0);
+    const unused = game.allies.map((a, i) => ({ n: Math.max(0, a.c - a.u), i })).filter(x => x.n);
+    h += `<div class="scrow"><span class="gdot" style="background:var(--ally)" aria-hidden="true">✦</span><span class="sn">Allies<small>${unused.length ? unused.map(x => `${ALLIES[x.i].name} ${x.n}`).join(', ') : 'No unused circled powers'}</small></span><b>${allyPts}</b></div>`;
+    h += `</div><div class="stotal"><span class="tt">Total<small>${game.lost != null ? 'Game lost' : `Title now: ${titleFor(sc.total)}`}</small></span><b>${game.lost != null ? '–' : sc.total}</b></div>`;
+    $('#scoreBody').innerHTML = h;
+}
+
+function renderActionBar() {
+    const st = $('#status'), main = $('#mainBtn');
+    $('#undoBtn').disabled = !history.length;
+    main.classList.remove('pulse', 'alien');
+    main.removeAttribute('aria-label');
+    main.classList.add('primary');
+    st.classList.remove('bad');
+    main.disabled = false;
+    const ph = game.phase;
+    if (ph === 'over') {
+        const sc = scoreGame(game);
+        st.innerHTML = game.lost != null ? `Game lost<small>The alien reached ${PLANETS[game.lost].g} too soon.</small>` : `Final score ${sc.total}<small>${titleFor(sc.total)}</small>`;
+        main.textContent = 'See results';
+        return;
+    }
+    if (ph === 'start') {
+        st.innerHTML = `Turn ${game.turn}<small>Roll four dice to start your turn.</small>`;
+        main.textContent = 'Roll dice'; main.classList.add('pulse');
+        return;
+    }
+    if (ph === 'alien') {
+        st.innerHTML = 'Alien\'s turn<small>Roll one die for the alien.</small>';
+        main.textContent = 'Roll alien die'; main.classList.remove('primary'); main.classList.add('alien', 'pulse');
+        return;
+    }
+    if (ph === 'pick') {
+        st.innerHTML = `Alien rolled ${game.alienDie}<small>Tap a planet to move its alien ship.</small>`;
+        main.textContent = 'Choose a ship'; main.disabled = true;
+        return;
+    }
+    // place
+    const rest = unplaced().length;
+    const fresh = freshCount();
+    main.textContent = rest ? `Reroll ${rest}` : 'End turn';
+    main.setAttribute('aria-label', rest ? `Lock placed dice and reroll ${plural(rest, 'die').replace('dies', 'dice')}` : 'End turn and move ships');
+    if (ui.power) {
+        st.innerHTML = `${ALLIES[ui.power.a].name}<small>${ALLIES[ui.power.a].desc}</small>`;
+        main.disabled = true;
+        return;
+    }
+    if (ui.sel != null) {
+        st.innerHTML = `Place the ${game.dice[ui.sel].v}<small>Tap a planet, an ally or a button under the dice.</small>`;
+    } else if (!fresh) {
+        st.innerHTML = 'Place at least one die<small>Tap a die, then a planet or ally.</small>';
+    } else if (rest) {
+        st.innerHTML = `${plural(fresh, 'die').replace('dies', 'dice')} placed<small>Place more, or reroll the other ${rest}.</small>`;
+    } else {
+        st.innerHTML = 'All dice placed<small>End the turn to move your ships.</small>';
+    }
+    main.disabled = !fresh;
+    if (fresh && !rest) main.classList.add('pulse');
+}
+
+// ================= Input =================
+function tapDie(i) {
+    if (game.phase !== 'place') return;
+    const d = game.dice[i];
+    if (ui.power) { powerPick(i); return; }
+    if (d.fresh) { takeBack(i); return; }
+    if (d.at == null || movableDie(i)) { ui.sel = ui.sel === i ? null : i; render(); return; }
+    toast(`This die was placed on ${where(d.at)} on an earlier roll.`);
+}
+function tapPlanet(p) {
+    if (game.phase === 'pick') {
+        if (!active(p)) { toast('This planet has been reached. Choose another alien ship.'); return; }
+        alienPick(p);
+        return;
+    }
+    if (game.phase === 'place' && ui.sel != null) { placeDie(ui.sel, p); return; }
+    const P = PLANETS[p];
+    if (!active(p)) { toast(`${P.g} has been reached.`); return; }
+    const need = P.req === 1 ? `a ${P.you[game.you[p]].n} to move your ship` : `${REQ_TEXT[P.req].toLowerCase()} to move your ship`;
+    toast(game.phase === 'place' ? `${P.g} needs ${need}. Tap a die first.` : `${P.g} needs ${need}. Value ${P.value}.`);
+}
+function tapAlly(a) {
+    if (game.phase === 'place' && ui.sel != null) {
+        const d = game.dice[ui.sel];
+        if (d.v !== a + 1) { toast(`This die shows ${d.v}. It can go only on ally ${d.v}, ${ALLIES[d.v - 1].name}.`, 'warn'); return; }
+        placeDie(ui.sel, 'ally');
+        return;
+    }
+    if (game.phase === 'place' && powerLeft(a) > 0) { startPower(a); return; }
+    toast(`${ALLIES[a].name}: ${ALLIES[a].desc}`);
+}
+
+document.addEventListener('click', e => {
+    const t = e.target;
+    const closeBtn = t.closest('[data-close]');
+    if (closeBtn) { closeModal(closeBtn.closest('.modal').id); return; }
+    if (t.classList && t.classList.contains('modal')) { closeModal(t.id); return; }
+    let el;
+    if ((el = t.closest('[data-die]'))) { tapDie(+el.dataset.die); return; }
+    if ((el = t.closest('[data-planet]'))) { tapPlanet(+el.dataset.planet); return; }
+    if ((el = t.closest('[data-target]')) && !el.disabled) {
+        if (ui.sel == null) return;
+        const tg = el.dataset.target;
+        placeDie(ui.sel, tg === 'ally' ? 'ally' : +tg);
+        return;
+    }
+    if ((el = t.closest('[data-ally]'))) { tapAlly(+el.dataset.ally); return; }
+    if ((el = t.closest('[data-power]')) && !el.disabled) { startPower(+el.dataset.power); return; }
+    if ((el = t.closest('[data-pick]'))) { alienPick(+el.dataset.pick); return; }
+    if ((el = t.closest('[data-val]')) && !el.disabled) { setValue(+el.dataset.val); return; }
+    if ((el = t.closest('[data-reroll]')) && !el.disabled) { const picks = ui.power.picks.slice(); applyPower(() => rollDice(picks)); return; }
+    if (t.closest('[data-cancel]')) { ui.power = null; render(); }
+});
+
+$('#mainBtn').addEventListener('click', () => {
+    const ph = game.phase;
+    if (ph === 'over') openResults();
+    else if (ph === 'start') startTurn();
+    else if (ph === 'place') commitRoll();
+    else if (ph === 'alien') alienRoll();
+});
+$('#undoBtn').addEventListener('click', undo);
+$('#helpBtn').addEventListener('click', () => openModal('rulesModal'));
+$('#newBtn').addEventListener('click', requestNewGame);
+$('#confirmNew').addEventListener('click', newGame);
+$('#playAgain').addEventListener('click', newGame);
+$('#scorePill').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    $('#scoreCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.open').forEach(m => closeModal(m.id));
+        if (ui.sel != null || ui.power) { ui.sel = null; ui.power = null; render(); }
+        return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
+
+function requestNewGame() {
+    if (game && game.phase !== 'over' && (history.length > 0)) openModal('confirmModal'); else newGame();
+}
+
+// ---------- Results ----------
+function openResults() {
+    if (game.phase !== 'over') return;
+    ui.resultsShown = true;
+    hideToast();
+    const sc = scoreGame(game);
+    const lost = game.lost != null;
+    const title = lost ? null : titleFor(sc.total);
+    let h = lost
+        ? `<div class="final"><div class="big lost">Mission failed</div><div class="rank">The alien won the race</div>
+           <div class="why">The alien reached ${PLANETS[game.lost].g} before your ship reached its first point icon. The game is lost, so there is no score or title.</div></div>`
+        : `<div class="final"><div class="big">${sc.total}</div><div class="rank">${title}</div>
+           <div class="why">All four planets reached in ${plural(game.turn, 'turn')}.</div></div>`;
+    h += '<div class="ladder">';
+    for (const t of TITLES) h += `<div class="${t.name === title ? 'on' : ''}"><b>${t.name}</b>${t.range}</div>`;
+    h += '</div><table class="simple"><tr><th>Item</th><th>Result</th><th class="num">Points</th></tr>';
+    PLANETS.forEach((P, p) => {
+        const d = game.done[p];
+        let r;
+        if (d === 'you') r = 'You reached it first';
+        else if (d === 'alien') r = game.lost === p ? 'Alien first. No point icon reached.' : `Alien first. Icon ${bestPoints(p, game.you[p])} − ${P.value}`;
+        else r = 'Not reached';
+        const v = game.pts[p];
+        h += `<tr><td>${P.g} ${P.name}</td><td>${r}</td><td class="num"><b>${v == null ? '–' : v}</b></td></tr>`;
+    });
+    ALLIES.forEach((A, a) => {
+        const al = game.allies[a];
+        if (!al.c) return;
+        const left = al.c - al.u;
+        h += `<tr><td>${dieHTML(a + 1, 'small', false)}${A.name}</td><td>${al.c} circled, ${al.u} used</td><td class="num"><b>${ALLY_POINTS[left]}</b></td></tr>`;
+    });
+    h += `<tr><td colspan="2"><b>Total</b></td><td class="num"><b>${lost ? '–' : sc.total}</b></td></tr></table>`;
+    $('#resultsTitle').textContent = lost ? 'Game lost' : 'Final score';
+    $('#resultsBody').innerHTML = h;
+    openModal('resultsModal');
+}
+
+// ---------- Persistence ----------
+function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game, history })); } catch (err) { /* storage unavailable */ }
+}
+function validGame(g) {
+    const arr4 = a => Array.isArray(a) && a.length === 4;
+    return g && g.v === 1 && Number.isInteger(g.rng) && Number.isInteger(g.turn) && g.turn >= 1
+        && ['start', 'place', 'alien', 'pick', 'over'].includes(g.phase)
+        && arr4(g.dice) && g.dice.every(d => d && Number.isInteger(d.v) && d.v >= 1 && d.v <= 6 && (d.at === null || d.at === 'ally' || [0, 1, 2, 3].includes(d.at)))
+        && arr4(g.you) && g.you.every((n, p) => Number.isInteger(n) && n >= 0 && n <= PLANETS[p].you.length)
+        && arr4(g.alien) && g.alien.every((n, p) => Number.isInteger(n) && n >= 0 && n <= PLANETS[p].alien.length)
+        && arr4(g.done) && arr4(g.pts)
+        && Array.isArray(g.allies) && g.allies.length === 6 && g.allies.every(a => a && a.c >= 0 && a.c <= 3 && a.u >= 0 && a.u <= a.c)
+        && Array.isArray(g.alienMoved);
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (d && validGame(d.game)) {
+            game = d.game;
+            history = Array.isArray(d.history) ? d.history.filter(s => typeof s === 'string') : [];
+            return true;
+        }
+    } catch (err) { /* corrupt save */ }
+    return false;
+}
+
+// ---------- Start ----------
+$('#powerTable').innerHTML = '<tr><th>Ally</th><th>Power</th></tr>' + ALLIES.map((A, a) => `<tr><td>${dieHTML(a + 1, 'small', false)}${A.name}</td><td>${A.desc}</td></tr>`).join('');
+if (load()) {
+    ui.resultsShown = game.phase === 'over';
+    render();
+} else {
+    newGame();
+}
+try {
+    if (!localStorage.getItem(SEEN_KEY)) {
+        openModal('rulesModal');
+        localStorage.setItem(SEEN_KEY, '1');
+    }
+} catch (err) { /* storage unavailable */ }
+
+// Hooks for automated tests.
+window.CosmicRun = {
+    get game() { return game; }, get ui() { return ui; }, get history() { return history; },
+    PLANETS, ALLIES, planetMoves, bestPoints, scoreGame, titleFor, alienMatches,
+    newGame, startTurn, placeDie, commitRoll, alienRoll, alienPick, startPower, undo, render,
+};
+})();
+</script>
+</body>
+</html>

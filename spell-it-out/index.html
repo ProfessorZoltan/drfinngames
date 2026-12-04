@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6b5a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Spell It Out</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✏️</text></svg>">
+<style>
+:root {
+    --bg: #f4eedf;
+    --panel: #fffdf8;
+    --ink: #2d2a24;
+    --muted: #6f6656;
+    --line: #e3d9c3;
+    --brand: #6b5a14;
+    --brand-d: #50430f;
+    --brand-l: #f3eed6;
+    --amber: #f0b429;
+    --amber-l: #fff3d1;
+    --red: #c2412d;
+    --red-l: #fbe6e1;
+    --ok: #2f9e57;
+    --ok-l: #dff3e6;
+    --x2: #dbeafb; --x2-b: #2c6db3;
+    --x3: #fbe0ea; --x3-b: #c0336b;
+    --d0: #127a88; --d0-l: #d6f0f3;
+    --d1: #c0561b; --d1-l: #fbe4d6;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 10, .08), 0 4px 14px rgba(60, 40, 10, .08);
+    --bar-h: 64px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background: var(--brand); color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.brand { color: inherit; text-decoration: none; font-weight: 800; font-size: 1.15rem; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.turn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.turn-label { font-size: .8rem; font-weight: 600; opacity: .95; white-space: nowrap; }
+.progress { display: flex; gap: 3px; max-width: 320px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.progress i.done { background: #ddd08f; }
+.progress i.now { background: var(--amber); }
+.pill {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 999px; padding: 6px 12px; color: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap;
+}
+.icon-btn {
+    min-width: 38px; height: 38px; border-radius: 10px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-weight: 700;
+}
+.icon-btn:hover, .pill:hover { background: rgba(255, 255, 255, .24); }
+@media (max-width: 480px) {
+    .brand .bt { display: none; }
+    .topbar { gap: 8px; }
+    .pill { padding: 6px 10px; }
+}
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1120px; margin: 0 auto; padding: 10px;
+    display: grid; gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "turn" "grid" "words" "chart";
+}
+#turnCard { grid-area: turn; }
+#gridCard { grid-area: grid; }
+#wordsCard { grid-area: words; }
+#chartCard { grid-area: chart; }
+.col { display: contents; }
+@media (min-width: 900px) {
+    .layout {
+        padding: 18px; gap: 16px;
+        grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+        grid-template-areas: none;
+        align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+}
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { font-size: 1rem; }
+.card-head small { color: var(--muted); font-size: .78rem; text-align: right; }
+
+/* ---------- Dice and letter choice ---------- */
+#turnCard { padding: 10px; }
+.die {
+    flex: none; width: 40px; height: 40px; border-radius: 9px; background: #fff; border: 2px solid #d9cfb9;
+    box-shadow: 0 2px 0 #d9cfb9; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 5px; gap: 1px;
+}
+.die span { display: flex; align-items: center; justify-content: center; }
+.die span.pip::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.die.d0 { border-color: var(--d0); box-shadow: 0 2px 0 var(--d0); background: var(--d0-l); }
+.die.d1 { border-color: var(--d1); box-shadow: 0 2px 0 var(--d1); background: var(--d1-l); }
+.die.mini { width: 22px; height: 22px; padding: 2px; border-radius: 5px; box-shadow: none; gap: 0; border-width: 1px; }
+.die.mini span.pip::after { width: 3.5px; height: 3.5px; }
+.die.rolling { animation: roll .45s ease-out; }
+@keyframes roll {
+    0% { transform: rotate(-25deg) scale(.7); opacity: .2; }
+    60% { transform: rotate(8deg) scale(1.08); opacity: 1; }
+    100% { transform: none; }
+}
+.dierow { display: grid; grid-template-columns: 40px repeat(6, minmax(0, 1fr)); gap: 5px; align-items: center; }
+.dierow + .dierow { margin-top: 6px; }
+.chip {
+    position: relative; min-width: 0; height: 44px; padding: 0; border-radius: 10px; border: 2px solid var(--line); background: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 800;
+}
+.chip sup { position: absolute; top: 3px; right: 4px; font-size: .62rem; font-weight: 700; color: var(--muted); line-height: 1; }
+.dierow.r0 .chip[aria-pressed="true"] { border-color: var(--d0); background: var(--d0); color: #fff; box-shadow: 0 0 0 3px rgba(18, 122, 136, .25); }
+.dierow.r1 .chip[aria-pressed="true"] { border-color: var(--d1); background: var(--d1); color: #fff; box-shadow: 0 0 0 3px rgba(192, 86, 27, .25); }
+.chip[aria-pressed="true"] sup { color: rgba(255, 255, 255, .9); }
+.chip:disabled { cursor: default; opacity: .38; }
+.chip.chosen { opacity: 1; }
+.dierow.r0 .chip.chosen { border-color: var(--d0); background: var(--d0-l); }
+.dierow.r1 .chip.chosen { border-color: var(--d1); background: var(--d1-l); }
+.chip.chosen::after { content: "✓"; position: absolute; left: 4px; bottom: 1px; font-size: .7rem; font-weight: 800; }
+.rr { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.rr-label { flex: 1; min-width: 0; font-size: .8rem; line-height: 1.15; font-weight: 700; color: var(--muted); }
+.rr-label .dots { display: block; letter-spacing: 2px; font-size: .9rem; color: var(--brand); }
+.rr button {
+    min-height: 44px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 700; font-size: .85rem;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.rr button:hover:not(:disabled) { background: #f6f1e6; }
+.rr button:disabled { opacity: .4; cursor: not-allowed; }
+.rr button i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.over-row { display: flex; align-items: center; gap: 12px; }
+.over-row .big { font-size: 2rem; }
+.over-row div { font-size: .92rem; color: var(--muted); }
+.over-row strong { color: var(--ink); font-size: 1rem; }
+
+/* ---------- Crossword grid ---------- */
+#gridCard { padding: 6px; }
+.xgrid {
+    --cw: min(52px, calc((100vw - 48px) / 6.7));
+    display: grid; grid-template-columns: calc(var(--cw) * .8) repeat(5, var(--cw)) calc(var(--cw) * .8);
+    grid-template-rows: calc(var(--cw) * .78) repeat(5, var(--cw)) calc(var(--cw) * .78);
+    justify-content: center; user-select: none; -webkit-user-select: none;
+}
+@media (max-height: 700px) and (max-width: 600px) { .xgrid { --cw: min(48px, calc((100vw - 48px) / 6.7)); } }
+@media (min-width: 900px) { .xgrid { --cw: 62px; } }
+.sq {
+    position: relative; margin: 0; padding: 0; border: none; background: #fff;
+    box-shadow: inset 0 0 0 1px #bfb398;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--cw) * .5); font-weight: 750; color: var(--ink);
+}
+.sq.blk { background: #2d2a24; box-shadow: inset 0 0 0 1px #2d2a24; }
+.sq .num { position: absolute; top: 2px; left: 3px; font-size: calc(var(--cw) * .2); font-weight: 700; color: var(--muted); line-height: 1; }
+.sq .val { position: absolute; top: 2px; right: 3px; font-size: calc(var(--cw) * .22); font-weight: 700; color: var(--muted); line-height: 1; }
+.sq .lm { position: absolute; left: 2px; bottom: 2px; font-size: calc(var(--cw) * .2); font-weight: 800; line-height: 1; padding: 1px 2px; border-radius: 3px; }
+.sq.x2 { background: var(--x2); }
+.sq.x2 .lm { color: #fff; background: var(--x2-b); }
+.sq.x3 { background: var(--x3); }
+.sq.x3 .lm { color: #fff; background: var(--x3-b); }
+.sq.filled { background-color: #fff6df; }
+.sq.filled.x2 { background: linear-gradient(135deg, var(--x2) 0 22%, #fff6df 22%); }
+.sq.filled.x3 { background: linear-gradient(135deg, var(--x3) 0 22%, #fff6df 22%); }
+.sq.now0 { background: var(--d0-l) !important; box-shadow: inset 0 0 0 3px var(--d0); color: #0b4b54; }
+.sq.now1 { background: var(--d1-l) !important; box-shadow: inset 0 0 0 3px var(--d1); color: #7a330c; }
+.sq.legal { box-shadow: inset 0 0 0 1px #bfb398, inset 0 0 0 4px var(--ok); }
+.sq.legal::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.sq.legal:not(.x2):not(.x3) { background: var(--ok-l); }
+.sq.next::before { content: ""; position: absolute; inset: 4px; border: 2px dashed #8fbf9e; border-radius: 4px; pointer-events: none; }
+.sq.ghost { color: rgba(45, 42, 36, .45); }
+.sq.inword { box-shadow: inset 0 0 0 1px #bfb398, inset 0 0 0 3px var(--amber); }
+.sq.pop { animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: none; } }
+.ssp { display: flex; align-items: center; justify-content: center; position: relative; }
+.oct {
+    width: calc(var(--cw) * .74); height: calc(var(--cw) * .74); display: flex; align-items: center; justify-content: center; flex-direction: column;
+    clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+    background: #b9ad92; font-weight: 800; font-size: calc(var(--cw) * .3); line-height: 1;
+}
+.oct > span { width: calc(100% - 4px); height: calc(100% - 4px); display: flex; align-items: center; justify-content: center; flex-direction: column;
+    clip-path: inherit; background: #fffdf8; }
+.oct small { font-size: calc(var(--cw) * .17); font-weight: 800; color: var(--brand); }
+.oct.good { background: var(--ok); }
+.oct.good > span { background: var(--ok); color: #fff; }
+.oct.good small { color: #fff; }
+.oct.bad { background: var(--red); }
+.oct.bad > span { background: var(--red-l); color: var(--red); }
+.ssp .arr { position: absolute; width: 0; height: 0; border: 5px solid transparent; }
+.ssp.top .arr { bottom: 0; border-bottom-color: #2d2a24; border-top-width: 0; }
+.ssp.bottom .arr { top: 0; border-top-color: #2d2a24; border-bottom-width: 0; }
+.ssp.left .arr { right: 0; border-right-color: #2d2a24; border-left-width: 0; }
+.ssp.right .arr { left: 0; border-left-color: #2d2a24; border-right-width: 0; }
+.grid-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 6px; font-size: .74rem; color: var(--muted); }
+.grid-foot span { display: inline-flex; align-items: center; gap: 5px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+
+/* ---------- Entries ---------- */
+.hint-btn {
+    min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 700; font-size: .8rem;
+}
+.hint-btn[aria-pressed="true"] { background: var(--brand-l); border-color: var(--brand); color: var(--brand-d); }
+.ent-group { font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 10px 0 4px; }
+.ent-group:first-of-type { margin-top: 0; }
+.ent { border-top: 1px solid var(--line); padding: 6px 0; }
+.ent-main { display: flex; align-items: center; gap: 8px; }
+.ent-name { width: 74px; flex: none; font-weight: 800; font-size: .88rem; line-height: 1.15; }
+.ent-name small { display: block; font-weight: 800; color: var(--brand); font-size: .72rem; }
+.tiles { flex: 1; min-width: 0; display: flex; gap: 3px; }
+.tl {
+    position: relative; width: 32px; height: 32px; border-radius: 6px; border: 1.5px solid #cfc3a6; background: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem;
+}
+.tl sub { position: absolute; right: 2px; bottom: 0; font-size: .55rem; font-weight: 700; color: var(--muted); }
+.tl .lm { position: absolute; left: 1px; top: 0; font-size: .52rem; font-weight: 800; line-height: 1; }
+.tl.x2 { background: var(--x2); border-color: var(--x2-b); }
+.tl.x2 .lm { color: var(--x2-b); }
+.tl.x3 { background: var(--x3); border-color: var(--x3-b); }
+.tl.x3 .lm { color: var(--x3-b); }
+.tl.now0 { border-color: var(--d0); border-width: 2px; }
+.tl.now1 { border-color: var(--d1); border-width: 2px; }
+.ent .oct { --cw: 52px; flex: none; }
+.ent-note { font-size: .76rem; color: var(--muted); margin: 3px 0 0 82px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ent-note.bad { color: var(--red); }
+.ent-note.good { color: #22743f; }
+.ent-note button {
+    border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: .76rem; font-weight: 700; min-height: 36px;
+}
+.ent-note button[aria-pressed="true"] { background: var(--ok); color: #fff; border-color: var(--ok); }
+.words-total { display: flex; justify-content: space-between; align-items: center; border-top: 2px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.words-total .tt { font-weight: 800; }
+.words-total .tt small { display: block; font-weight: 600; color: var(--muted); font-size: .78rem; }
+.words-total b { font-size: 1.5rem; }
+
+/* ---------- Dice chart ---------- */
+.chart { display: flex; flex-direction: column; gap: 4px; }
+.chart-row { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1rem; padding: 2px 6px; border-radius: 8px; }
+.chart-row span { flex: 1; text-align: center; }
+.chart-row sup { font-size: .6rem; color: var(--muted); font-weight: 700; }
+.chart-row.on0 { background: var(--d0-l); box-shadow: inset 0 0 0 2px var(--d0); }
+.chart-row.on1 { background: var(--d1-l); box-shadow: inset 0 0 0 2px var(--d1); }
+.chart-row.on0.on1 { background: linear-gradient(90deg, var(--d0-l), var(--d1-l)); }
+
+/* ---------- Action bar ---------- */
+.actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    background: rgba(255, 253, 248, .97); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.ab-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.status { flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; }
+.status small { display: block; font-weight: 500; color: var(--muted); font-size: .76rem; line-height: 1.25; }
+.status.bad small { color: var(--red); font-weight: 600; }
+.btn {
+    border: none; border-radius: 12px; padding: 0 16px; height: 48px; font-weight: 700; white-space: nowrap;
+}
+.btn.primary { background: var(--brand); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--brand-d); }
+.btn.secondary { background: #fff; border: 1px solid var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #f6f1e6; }
+.btn.danger { background: var(--red); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.pulse:not(:disabled) { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(107, 90, 20, .5); } 50% { box-shadow: 0 0 0 6px rgba(107, 90, 20, 0); } }
+@media (max-width: 400px) { .btn { padding: 0 12px; } }
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; bottom: calc(var(--bar-h) + 22px + env(safe-area-inset-bottom)); z-index: 60;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 480px); width: max-content;
+    padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600;
+    background: #2d2a24; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal.open ~ .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+.toast.warn { background: var(--red); }
+.toast.good { background: var(--brand-d); }
+
+/* ---------- Modals ---------- */
+.modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(30, 24, 14, .45);
+}
+.modal.open { display: flex; animation: fade .18s ease-out; }
+.sheet {
+    background: var(--panel); width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: up .22s ease-out;
+}
+@media (min-width: 640px) {
+    .modal { align-items: center; padding: 20px; }
+    .sheet { border-radius: 18px; padding: 22px; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(30px); opacity: .5; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 1.25rem; }
+.close-x { border: none; background: #f1ead9; border-radius: 10px; width: 44px; height: 44px; font-size: 1.1rem; flex: none; }
+.sheet p { margin: 6px 0; }
+.sheet h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sheet ol, .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet li { margin: 4px 0; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+table.simple { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0; }
+table.simple th, table.simple td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: middle; }
+table.simple th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+table.simple td.num, table.simple th.num { text-align: right; }
+.final { text-align: center; padding: 8px 0 4px; }
+.final .big { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--brand); }
+.final .rank { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+.ladder { display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr; gap: 6px; margin: 12px 0; }
+.ladder div { text-align: center; border-radius: 10px; padding: 6px 2px; background: #f3ecdc; font-size: .78rem; color: var(--muted); }
+.ladder div b { display: block; font-size: .8rem; color: var(--ink); }
+.ladder div.on { background: var(--brand); color: #f1e9c4; }
+.ladder div.on b { color: #fff; }
+.word-cell { font-weight: 800; letter-spacing: .06em; }
+.credit { font-size: .75rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+    <a class="brand" href="../" title="All games" aria-label="Spell It Out. Back to all games"><span aria-hidden="true">✏️</span><span class="bt">Spell It Out</span></a>
+    <div class="turn">
+        <div class="turn-label" id="turnLabel">Turn 1 of 10</div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+    <button class="pill" id="scorePill" title="Show your words">Score 0</button>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="newBtn" aria-label="New game">New</button>
+</header>
+
+<main class="layout">
+    <!-- On phones both columns use display: contents and the grid areas set the order. -->
+    <div class="col col-l">
+        <section class="card" id="turnCard" aria-label="This turn"></section>
+        <section class="card" id="gridCard" aria-label="Crossword grid">
+            <div class="xgrid" id="xgrid" role="grid" aria-label="Crossword grid, 5 rows by 5 columns, with scoring spaces around it"></div>
+            <div class="grid-foot" id="gridFoot"></div>
+        </section>
+    </div>
+    <div class="col col-r">
+        <section class="card" id="wordsCard" aria-label="Words">
+            <div class="card-head"><h2>Words</h2><button class="hint-btn" id="hintBtn" aria-pressed="true">Word hints on</button></div>
+            <div id="entries"></div>
+            <div class="words-total" id="wordsTotal"></div>
+        </section>
+        <section class="card" id="chartCard" aria-label="Dice chart">
+            <div class="card-head"><h2>Dice chart</h2><small>Small numbers are letter values</small></div>
+            <div class="chart" id="chart"></div>
+        </section>
+    </div>
+</main>
+
+<div class="actionbar">
+    <div class="ab-inner">
+        <div class="status" id="status" aria-live="polite"></div>
+        <button class="btn secondary" id="undoBtn">Undo</button>
+        <button class="btn primary" id="mainBtn">Next turn</button>
+    </div>
+</div>
+
+<!-- How to play -->
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="rulesTitle">How to play Spell It Out</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>Build a complete crossword to score the most points. The game uses two dice and lasts ten turns.</p>
+
+        <h3>Each turn</h3>
+        <ol>
+            <li>Roll both dice. The app rolls them for you.</li>
+            <li>For each die, choose one letter from that die's row of the dice chart.</li>
+            <li>Write each letter, with its value, in any empty white square of the grid.</li>
+            <li>After the first letter of the game, every new letter must go next to a letter already in the grid.</li>
+            <li>Letters in the dice chart may be used any number of times.</li>
+        </ol>
+
+        <h3>Rerolls</h3>
+        <p>Up to three times in the game, you may reroll one or both dice before you use them.</p>
+
+        <h3>Dice chart</h3>
+        <div class="chart" id="rulesChart"></div>
+
+        <h3>Game end and scoring</h3>
+        <ul>
+            <li>After ten turns all 20 white squares hold a letter.</li>
+            <li>Each across and down entry has its own scoring space. Fill the entries with legal words that read left to right and top to bottom.</li>
+            <li>Only legal 2- to 5-letter words score. An entry that is not a legal word scores zero.</li>
+            <li>A legal word is in an English dictionary. Proper nouns, hyphenated words, abbreviations, acronyms and words with apostrophes do not count.</li>
+            <li>A word scores the sum of its letter values. A ×2 or ×3 square doubles or triples the value of its letter.</li>
+            <li>A ×2 or ×3 beside a scoring space doubles or triples that word's score.</li>
+            <li>Your total is the sum of all twelve scoring spaces.</li>
+        </ul>
+
+        <h3>Titles</h3>
+        <table class="simple">
+            <tr><th>Score</th><th>Title</th></tr>
+            <tr><td>100 or more</td><td>Will Shortz</td></tr>
+            <tr><td>80 to 99</td><td>Cruciverbalist</td></tr>
+            <tr><td>70 to 79</td><td>Editor</td></tr>
+            <tr><td>Under 70</td><td>Solver</td></tr>
+        </table>
+
+        <h3>How this app reads the rules</h3>
+        <ul>
+            <li>"Next to" means sharing a side. Squares that touch only at a corner are not next to each other.</li>
+            <li>The second letter of a turn may go next to the first letter of the same turn.</li>
+            <li>One reroll rerolls one die or both dice. You may use more than one reroll in a turn. You may reroll a die only before you place its letter.</li>
+            <li>If both dice show the same number, you choose two letters from that row. They may be the same letter.</li>
+            <li>A ×2 or ×3 square counts in both the across word and the down word that use it. The book's example scores GREAT as 6. By this rule GREAT scores 7.</li>
+        </ul>
+
+        <h3>Using this app</h3>
+        <ul>
+            <li>Tap a letter in a die's row, then tap a green square. Green squares are where the next letter may go.</li>
+            <li>Dashed squares can take the second letter of the turn if the first letter goes next to them.</li>
+            <li>Tap a letter you placed this turn to take it back. Press <strong>Next turn</strong> when both letters are placed.</li>
+            <li>The small numbers in the squares name the entries in the Words list, such as 1 Across.</li>
+            <li>Word hints show how many listed words fit an unfinished entry. Press <strong>Word hints</strong> to turn them off.</li>
+            <li>The app checks each finished word against a list of about 19,000 English words of 2 to 5 letters. If a real dictionary word is missing from the list, press <strong>Count it</strong> to score it.</li>
+            <li><strong>Undo</strong> takes back your last letter, reroll or turn. The dice use a saved seed, so Undo and reloading the page give the same rolls.</li>
+            <li>Your game is saved on this device.</li>
+        </ul>
+        <p class="credit">Word list: the <code>word-list</code> package by Sindre Sorhus (MIT licence), based on the Letterpress word list.</p>
+        <div class="btn-row"><button class="btn primary" data-close>Start playing</button></div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="resultsTitle">Final score</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="resultsBody"></div>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>View sheet</button>
+            <button class="btn primary" id="playAgain">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm new game -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet">
+        <div class="sheet-head"><h2 id="confirmTitle">Start a new game?</h2></div>
+        <p>Your current game will be lost.</p>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>Keep playing</button>
+            <button class="btn danger" id="confirmNew">New game</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!--
+Word list: 2- to 5-letter words from the npm package "word-list" 4.1.0
+(https://github.com/sindresorhus/word-list), based on the Letterpress word list.
+
+MIT License
+
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Format: each section starts with the word length and a colon ("5:"). Words of that length follow
+in alphabetical order. Each word is written as one digit, the number of leading letters it shares
+with the previous word, followed by its remaining letters. Whitespace is ignored.
+-->
+<script type="text/plain" id="wordlist">
+2:
+0aa1b1d1e1g1h1i1l1m1n1r1s1t1w1x1y0ba1e1i1o1y0ch0da1e1i1o0ea1d1e1f1h1l1m1n1r1s1t1x0fa1e1y0gi1o1u0ha1e1i1m1o0id1f1n1o1s1t0
+ja1o0ka1i1o1y0la1i1o0ma1e1i1m1o1u1y0na1e1o1u1y0ob1d1e1f1h1i1m1n1o1p1r1s1u1w1x1y0pa1e1i1o0qi0re0sh1i1o1t0ta1e1i1o0ug1h1m1
+n1p1r1s1t0we1o0xi1u0ya1e1o1u0za1o
+3:
+0aah2l2s1ba2b2o2s2y1ce2h2t1dd2o2s2z1ff2t1ga2e2o2s1ha2i2s1ia2d2l2m2n2r2s2t1ka2e1la2b2e2f2l2p2s2t2u1ma2e2i2p2u1na2d2e2i2n2
+s2t2y1pe2o2p2t1rb2c2d2e2f2k2m2s2t2y1sh2k2p1te2s2t1ua2e2f2k1va2e2o1wa2e2k2l2n1xe1ye2s2u1zo0baa2c2d2g2h2l2m2n2p2r2s2t2y1ed
+2e2g2l2n2s2t2y2z1ib2d2g2n2o2s2t2z1oa2b2d2g2h2i2k2n2o2p2r2s2t2w2x2y1ra2o2r2u1ub2d2g2n2r2s2t2y1ye2s0caa2b2d2g2m2n2p2r2t2w2
+y2z1ee2l2p1ha2e2i1id2g2s2t1ly1ob2d2g2l2n2o2p2r2s2t2w2y2z1ru2y1ub2d2e2p2r2t2z1wm0dab2d2e2g2h2k2l2m2n2p2s2w2y1eb2e2f2g2i2l
+2n2v2w2x2y1ib2d2e2f2g2m2n2p2s2t2v1ob2c2d2e2f2g2h2l2m2n2o2p2r2s2t2w2y1ry1so1ub2d2e2g2h2i2n2o2p2x1ye1zo0ean2r2s2t2u1bb1ch2
+o2u1dh2s1ek2l2n1ff2s2t1gg2o1hs1ik1ke1ld2f2k2l2m2s2t1me2f2o2s2u1nd2e2g2s1on1ra2e2f2g2k2m2n2r2s1ss2t1ta2h1uk1ve2o1we2k2t1x
+o1ye0faa2b2d2e2h2n2p2r2s2t2w2x2y1ed2e2g2h2m2n2r2s2t2u2w2y2z1ib2d2e2g2l2n2r2t2x2z1lu2y1ob2e2g2h2n2p2r2u2x2y1ra2o2y1ub2d2g
+2m2n2r0gab2d2e2g2k2l2m2n2p2r2s2t2u2w2y1ed2e2l2m2n2o2r2t2y1hi1ib2d2e2f2g2n2o2p2s2t1ju1nu1oa2b2d2e2n2o2r2s2t2v2x2y1ub2e2l2
+m2n2p2r2s2t2v2y1ym2p0had2e2g2h2j2m2n2o2p2s2t2w2y1eh2m2n2p2r2s2t2w2x2y1ic2d2e2m2n2p2s2t1mm1oa2b2c2d2e2g2h2i2m2n2o2p2s2t2w
+2x2y1ub2e2g2h2i2m2n2p2t1ye2p0ice2h2k2y1de2s1ff2s1gg1lk2l1mp1ng2k2n2s1on2s1re2k1sh2m2o1ta2s1vy1wi0jab2g2i2k2m2r2w2y1ee2t2
+u2w1ib2g2n1ob2e2g2l2r2t2w2y1ud2g2n2s2t0kab2e2f2i2k2m2s2t2w2y1ea2b2d2f2g2n2p2t2x2y1hi1id2f2n2p2r2s2t1oa2b2i2n2p2r2s2w1ue1
+ye2u0lab2c2d2g2h2m2p2r2s2t2v2w2x2y1ea2d2e2g2i2k2p2s2t2u2v2w2x2y2z1ib2d2e2g2n2p2s2t1ob2d2g2o2p2r2s2t2u2w2x2y1ud2g2m2r2v2x
+2z1ye2m0maa2c2d2e2g2k2l2m2n2p2r2s2t2w2x2y1ed2e2g2h2l2m2n2s2t2u2w1ho1ib2c2d2g2l2m2r2s2x2z1na1oa2b2c2d2e2g2i2l2m2n2o2p2r2s
+2t2u2w2y2z1ud2g2m2n2s2t2x1yc0nab2e2g2h2m2n2p2s2t2w2y1eb2d2e2f2g2k2p2t2w1ib2d2e2l2m2p2s2t2x1od2g2h2m2n2o2r2s2t2w2x2y1th1u
+b2n2r2s2t1ye2s0oaf2k2r2t1ba2e2i2o2s1ca2h1da2d2e2s1es1ff2t1hm2o2s1ik2l2s1ka2e1ld2e2m1ms1ne2o2s2y1of2h2m2n2p2r2s2t1pe2s2t1
+ra2b2c2d2e2f2s2t1se1ud2k2p2r2s2t1va1we2l2n2t1xo2y1ye2s0pac2d2h2l2m2n2p2r2s2t2v2w2x2y1ea2c2d2e2g2h2l2n2p2r2s2t2w1hi2o2t1i
+a2c2e2g2n2p2r2s2t2u2x1lu2y1oa2d2h2i2l2m2p2s2t2w2x2z1re2o2y1si2t1ub2d2g2h2l2n2p2r2s2t2y1ya2e2x0qat1in2s1ua0rad2g2h2i2j2m2
+n2p2s2t2v2w2x2y1eb2c2d2e2f2g2h2i2m2n2o2p2s2t2v2w2x2z1ho2y1ia2b2d2f2g2m2n2p2t2z1ob2c2d2e2k2m2o2t2w1ub2c2d2e2g2m2n2t1ya2e0
+sab2c2d2e2g2i2l2m2n2p2r2t2u2v2w2x2y2z1ea2c2d2e2g2i2l2n2r2t2w2y2z1ha2e2h2y1ib2c2f2k2m2n2p2r2s2t2x1ka2i2y1ly1ma1ny1ob2c2d2
+g2h2l2m2n2p2s2t2u2v2w2x2y2z1pa2y1ri1ty1ub2d2e2g2i2k2m2n2p2q2r2s1wy1ye2n0tab2d2e2g2i2j2k2m2n2o2p2r2s2t2u2v2w2x2y1ea2c2d2e
+2f2g2l2n2s2t2w2x1he2o2y1ic2d2e2g2k2l2n2p2s2x1oc2d2e2g2m2n2o2p2r2t2w2y1ry1sk1ub2g2i2m2n2p2t2x1wa2o2p1ye2g0udo2s1ey1fo1gh2
+s1ke1le2u1mm2p2s2u1ni2s1po2s1rb2d2e2n2p1se1ta2e2s2u1va0vac2e2g2n2r2s2t2u2v2w1ee2g2t2x1ia2d2e2g2m2n2s1ly1oe2l2r2w2x1ug2m0
+wab2d2e2g2i2n2p2r2s2t2w2x2y1eb2d2e2m2n2t2x2y1ha2o2y1ig2n2s2t2z1oe2f2g2k2n2o2p2s2t2w2x1ry1ud2s1ye2n0xis0yad2e2g2h2k2m2p2r
+2w2y1ea2h2n2p2s2t2w2x1go1id2n2p1ob2d2k2m2n2u2w1ug2k2m2p2s0zag2p2s2x1ea2d2e2k2l2p2x1ho1ig2n2p2t2z1oa2l2o2s1uz1zz
+4:
+0aahs2ls1bac3s2ba3e3s2ed3t2id2le3y2os2ri2ut2ye3s1cai2ca2ed3r3s2he3y2id2me2ne2re2ta3s2yl1daw2ds3y2it2os2ry2ze1eon2ro3y2sc
+1far2fy2ro1gar3s2ed3e3n3r3s2ha2in3o2lu3y2ma2og3n2ue1hed3m2is2oy1ias2da3e3s2ga2ls2ms2ne3s2rn3s3t3y2ts3u1jar2ee1kas2ed3e3s
+2in1lae3n3p3r3s3y2ba3e3s2co2ec3e3f3s3w2fa3s2ga2if3t2ko3y2ls3y2ma3e3s2od3e3o3w2ps2so2to3s2um3s1mah3s2bo2en3s2ia3d3e3n3r3s
+2la2mo2ok2ps2us2yl1nan3s2ce2ds2es3w2ga2il3s2kh2na3o3s2oa3n3w2sa2ta3e3i3s1pay2ed3r3s3x2od3s2ps2se3o2ts1qua1rak3r2ba3s2ch3
+o3s2ds2ea3d3g3s3t3w2fs2gh2ia3d3l3s2ks2le2ms3y2na2ow2pa2sy2ti3s3y2um2vo2yl1sar2ci2ea2hy2ks2ps1tap2es2ma2oc3k3m3p2ua1uas2f
+s2ks2la3d2ne3t2ra2to1val3s2el3r3s2id2os3w1way2dl2ed3e3s2fy2ks2ls2ns3y2ol2ry1xal2ed3l3s2il3s2le2on1yah2es2in2re2us1zan2on
+2ym0baal3s2ba3e3u3y2ch3k3s2de3s2el2ff3t2gh3s2ht3u2il3t2ju2ke2ld3e3k3l3m3s3u2ms2nc3d3e3g3i3k3s3t2ps3u2rb3d3e3f3k3m3n3p3s2
+se3h3k3s3t2te3h3s3t2ud3k3r2wd3l3n3r2ye3s3t1ead3k3m3n3r3t3u2ck2de3s3u2ef3n3p3r3s3t2go3s2in2ll3s3t2ma2nd3e3i3j3s3t2re3g3k3
+m2st2ta3e3h3s2vy2ys1hai3t2el2ut1ias2bb3s2ce2de3i3s2en3r2ff2ga3g3s2ke2le3k3l2ma2nd3e3g3k3s3t2og3s2rd3k3l3o3r2se3h3k3t2te3
+o3s3t2ze1lab3d3e3g3h3m3t3w3y2eb3d3e3t3w3y2in3p3t2ob3c3g3t3w2ub3e3r1oab3k3r3s3t2ba3s2ck2de3s3y2ep3t2ff2gs3y2ho3s2il3s2ke3
+o3s2la3d3e3l3o3t2ma3b2na3d3e3g3k3y2oh3k3l3m3n3r3s3t2ps2ra3d3e3k3m3n3s3t2sh3k3s2ta3e3h3s3t2uk3n3t2wl3r3s2xy2yf3g3o3s2zo1r
+ad3e3g3k3n3s3t3w3y2ed3e3i3n3r3w3y2ie3g3k3m3n3o3s3t2od3g3o3s3w2rr2us3t3x1uat2ba3o3s3u2ck2da3i3o3s2ff3o2gs2hl3r2ik2ke2lb3k
+3l2mf3p3s2na3d3g3k3n3s3t2oy2ra3b3d3g3k3l3n3p3r3s3y2sh3k3s3t3y2te3s2ys2zz1yde2es2ke2re3l2te0caas2ba3s2ca3k2de3i3s2fe3f2ge
+3s3y2id3n2ke3y2lf3k3l3m3o3p3x2ma3e3o3p3s2ne3g3n3s3t3y2pa3e3h3i3o3s2rb3d3e3k3l3n3p3r3s3t2sa3e3h3k3t2te3s2uf3k3l3m3p2va3e3
+y2ws2ys1eas2ca2de3i2es2il2ll3s3t2ns3t2pe3s2re3o3t2ss2te1had3i3l3m3o3p3r3s3t3v3w3y2ef3r3w3z2ia3b3c3d3k3n3p3s3t3v3z2oc3g3n
+3p3u3w2ub3g3m3r3t1iao2de3s2el2gs2ll2ne2on2re3l2st2te3o3s3y2ve1lad3g3m3n3p3t3w3y2ef3g3m3w2ip2od3g3n3p3t3u3w3y2ub3e1oal3t3
+x2bb3s2ca3h3o2da3e3s2ed2ff3t2gs2ho2if3l3n3r3t2ke3y2la3d3e3l3s3t3y2ma3b3e3m3p3s2nd3e3f3i3k3n3s3y2of3k3l3m3p3s3t2pe3s3y2rd
+3e3f3k3m3n3s3y2se3h3s3t3y2te3h3s3t2up3r2ve2wk3l3p3s3y2xa3y2ys2ze3y1rab3g3m3n3w3y2ed3e3m3w2ia3b3m3s3t2oc3g3p3w2ud3e3s3x1u
+be3s2ds2ed3s2ff2if3t2ke2ll3m3t2ps2rb3d3e3f3l3n3r3s3t2sh3k3p3s2te3s1wms1yan2ma3e2st2te1zar0daal2bs2ce3k2da3o3s2es2ff3t2go
+3s2hl3s2is2ks2le3i3s3t2me3p3s2ng3k3s3t2ps2rb3e3g3i3k3n3t2sh2ta3e3o2ub3d3r3t2vy2wd3k3n3s3t2ys2ze1ead3f3l3n3r3w2be3s3t2ck3
+o2ed3k3m3n3p3r3s3t3v2fi3o3t3y2gs3u2id3f3l2ke2le3f3i3l3o3s3t2me3o3y2ne3i3s3t3y2re3m3n3o3v2si3k2us2va3s2ws3y2xy2ys1hak3l2o
+l3w1ial2bs2ce3h3t2do3y2eb3d3l3s3t2ff3s2gs2ka3e2ll2me3p3s2ne3g3o3s3t2ol2ps3t2re3k3l3t2sa3c3h3k3s2ta3e3s3t3z2va3e3i3o3s2xi
+3y2ya1jin1oab3t2bs3y2ck3o3s2do3s2ek3n3r3s2ff2ge3s3y2hs2it2jo2le3l3s3t2me3s3y2na3e3g3s2ob3k3l3m3n3r3s2pa3e3s3y2rb3e3k3m3p
+3r3s3t3y2se3h3s3t2te3h3s3y2uc3k3m3n3p3r3t3x2ve2wd3f3l3n3p3s3t2xy2ys2ze3y1rab3c3d3g3m3p3t3w3y2ee3g3k3w3y2ib3p2op3w2ub3g3m
+2ys1sos1uad3l3n3r2bs2ce3i3k3t2de3s2ed3l3s3t2ff2gs2it2ka3e2le3l3y2ma3b3p2ne3g3k3s3t2os2pe3s2ra3e3n3o3r2sh3k3t2ty1wam1yad2
+ed3r3s2ne1zho2os0each2le2ns2rd3l3n3s2se3t3y2th3s2us3x2ve1bbs2on1cad2ce3o2he3o3t2od3s2ru2us1ddo3y2ge3y2hs2it1ech2ls3y2ry2
+vn1ffs2ts1gad3l2er2gs3y2is2ma2os1hed1ide2ks2ld2na3e2sh1ked3s2ka1lan2ds2fs2hi2ks2ls2ms3y2se2ts1mes3u2fs2ic3r3t2ma3y2os2pt
+2us2yd3s1nds2es3w2gs2ol3w2uf2vy1oan2ns2rl1pee2ha2ic2os1ras2ed3s3v2go3s2hu2ic2ks2ne3s2os2rs2st2uv1ses2ky2ne2py2se2ts1tas3
+t2ch2en2he3s2ic2na2ui1uge3h2ks2oi2ro1ven3r3s3t2il2oe3s1wer3s2ks2ts1xam2ec3d3s2it2on2po2ul1yas2ed3n3r3s2ne2ot2ra3e3y0faan
+3s2bs2ce3t2de3o3s3y2ff2hs2ik3l3n3r3x2ke2ll3x2me2nd3e3g3k3o3s2rd3e3l3m3o3s3t2sh3t2te3s2un3r3t3x2va3e2wn3s2ys2ze1eal3r3t2d
+s2eb3d3l3n3r3s3t2gs2hm3s2is2ll3t2me3s2nd3i3s3t2od2re3m3n2ss3t2ta3e3s3t2ud3s2ws2ys1iar3t2bs2ce3o2do3s2ef3r2fe2go3s2ke3y2l
+a3e3l3m3o3s2nd3e3i3k3o3s2qh2re3k3m3n3s2sc3h3k3t2ts3t2ve2xt2zz1lab3g3k3m3n3p3t3w3x3y2ea3d3e3g3w3x3y2ic3m3p3r3t3x2ob3c3e3g
+3p3r3w3x2ub3e3s3x1oal3m2bs2ci2en3s2gs3y2hn2id3l3n2ld3k2nd3e3s3t2od3l3t2ps2ra3b3d3e3k3m3t2ss2ud3l3r3s2wl2xy2ys2zy1rab3e3g
+3p3s3t3u3y2ee3t2ib3g3s3t3z2oe3g3m3s3w2ug1ubs2ci2ds2el2ff2gs3u2ji2ll2me3s3y2nd3g3k3s2rl3r3s3y2sc3e3s3t2tz2ze3z1yce2ke2le2
+rd0gabs3y2de3i3s2ed3n3s2ff2ga3e3s2id3n3r3t2jo2ks2la3e3l3s2ma3b3e3p3s3y2ne3g3s3t2ol2pe3o3s3y2rb3e3i3s3t2sh3p3t2te3h3s2ud3
+m3n3p3r3s2ve2wd3k3p3s2ys2ze3y1eal3n3r3t2ck2ds2ed3k3p3s3z2it2ld3s3t2ms2na3e3s3t3u2os2re3m3s3t2st2ta3s2um1hat2ee2is1ibe3s2
+ds2ed3n3s2ft2ga3s2la3d3l3t2mp2ng3k3n3s2os2ps2rd3l3n3o3r3t2sm3t2te3s2ve2zz1jus1lad3m2ed3e3g3i3n3y2ia3b3d3m3t2ob3m3p3w2ue3
+g3m3t1nar3t3w2ow2us1oad3f3l3s3t2bi3o3s3y2ds2el3r3s3y2ff2go2ji2ld3e3f3p2ne3g3k3s2od3f3g3k3l3n3p3r3s2ra3e3i3m3p3y2sh3s2th2
+uk3t2vs2wd3f3k3l3n2ys1rab3d3m3n3t3v3y2ee3n3w3x3y2id3g3m3n3p3s3t2og3k3t3w2rl2ub3e3m1uan3r2bs2ck2de2es2ff2ga2id2la3e3f3l3p
+3s3y2mp3s2ng3k3s2ps2rl3n3s3u2sh3t2ts2vs2ys1yal2be2mp3s2ny2ps2re3i3o2te2ve0haaf3r2bu2ck2de3j3s2ed3m3n3s3t2ff3t2gg3s2ha3s2
+ik3l3n3r2ji3j2ka3e3u2le3f3l3m3o3t2me3s2nd3g3k3t2os2ps3u2rd3e3k3l3m3n3o3p3t2sh3k3p3s3t2te3h3s2ud3f3l3t2ve2wk3m3s2ys2ze3y1
+ead3l3p3r3t2be2ch3k2ed3l2ft2hs2id3l3r2ld3e3m3o3p2me3p3s2nd3s3t2ps3t2rb3d3e3l3m3n3o3s3y2sp3t2te3h3s2wn3s2ys1ick2de2ed3s2g
+h2ke2la3d3i3l3t2ms2nd3g3s3t2oi2ps3t2re2sh3n3s3t2ts2ve2ya2zz1oas3x2bo3s2ck2ds2ed3s2gg3h3s2ha3s2ik2ka3e3i2ld3e3k3m3p3s3t3y
+2ma3e3s3y2nd3e3g3k3s2od3f3k3n3p3r3t2pe3s2ra3i3n3s2se3s3t2te3s2uf3r3t2ve2we3f3k3l3s2ya3s1ubs2ck2ed3r3s2ff2ge3s3y2hu2ia3c3
+s2la3e3k3l2ma3f3p3s2ng3h3k3s3t2ps2rl3t2sh3k3o3s2ts1wan2yl1yed3n3s2ke2la3e2mn2pe3o3s2te0iamb1bex2is1ced3r3s2hs2ky2on1dea3
+e3m3s2le3y2ol2yl1ffy1gad2gs2lu1kan3t2on1lea3x2ia2ka3s2ls3y1mam2id2my2pi3s1nby2ch2fo2go3s2ia2ks3y2ly2ns2ro2ti3o1ons2ta1re
+d3s2id3s2ks2on1sba2it2le2ms2na2os1tas2ch2em1ure1wis1xia1zar0jaap2bs2ck2de2fa2ga3g3s2il2ke3s2mb3s2ne3n2pe3s2rk3l3p3s2sp3s
+3y2to2uk3p2va2ws2xy2ys2zy3z1ean3t2di2ed3l3p3r3s3z2fe3f2hu2ll2on2rk2ss3t2te3s2ux2ws1iao2bb3e3s2ff2gs2ll3t2mp2nk3n3s3x2rd2
+ve3y1obe3s2ck3o2es3y2gs2hn2in2ke3y2le3l3s3t2mo2ng2ok2rs2sh3s2ta3s2uk3r2wl3s2ys1uba3e2co2do3s3y2ga3s2ju2ke3u2mp2nk2pe2ra3
+e3y2st2te3s2ve1ynx0kaal3s2bs2ck2de3i2ed3s2fs2go3u2id3e3f3k3l3m3n3s2ka3i3s2le3i2ma3e3i2na3e3g3s3t2on2pa3h2ra3k3n3o3t2ta3i
+3s2va2wa3s2yo3s2zi1bar1eas2bs2ck2ds2ef3k3l3n3p3t2fs2gs2ir2ks2ll3p3t2mb3p2no3s3t2pi3s3t2rb3f3n3o2sh3t2ta3e3o3s2wl2ys1haf3
+n3t2et2is2or2ud1ibe2ck2ds2ef3r3v2ff3s2ld3l3n3o3p3t2na3d3e3g3k3o3s2pe3p3s2rk3n3s2sh3s3t2te3h3s2va2wi1lap2ik1nag3p3r2ee3w2
+it2op3t3w2ub3r3t1oan3p3s2bo3s2el2ff2ha3l2is2ji2ka2la3o2nd3k3s2ok2ph3s2ra3e3o3s3u2ss2to2ws1rab2is1sar1udo3u2eh3s2fi2ia2ku
+2la2na3e2ri3u2ta3i3u2zu1vas1yak3r3t2bo2es2le2nd3e2pe2te2us0labs2ce3k3s3y2de3s3y2er2gs2hs2ic3d3k3n3r2ke3h3y2ll2ma3b3e3p3s
+2na3d3e3g3k3t3x2ps2rd3e3i3k3n3s2se3h3s3t2te3h3i3s3u2ud3f2va3e3s2wk3n3s2ys2ze3o3y1ead3f3k3l3m3n3p3r3s3t2ch2ed3k3p3r3s3t2f
+t2gs2hr2ir3s2ke3s3u2me2nd3g3o3s3t2ps3t2re3p2ss3t2ts2ud2va3e3o3y2wd2ys2zz1iar3s2bs2ce3h3k2do3s2ed3f3n3r3s3u2fe3t2gs2ke2ll
+3o3t3y2ma3b3e3n3o3p3y2nd3e3g3k3n3o3s3t3y2on2pa3e3o3s2ra3e3i3k2sk3p3t2te3h3s3u2ve1oad3f3m3n2be3i3o3s2ca3h3i3k3o2de3s2ft2g
+e3o3s3y2id3n3r2ke2ll2ma3e2ne3g2of3k3m3n3p3r3s3t2pe3s2rd3e3n3y2se3h3s3t2ta3e3h3i3o3s2ud3n3p3r3s3t2ve2we3n3p3s3t2ys1uau2be
+2ce3k2de3o3s2es2ff2ge3s2it2ke2ll3u2ma3p3s2na3e3g3k3t3y2re3k3s2sh3k2te3z2vs2xe1wei1yam2ch2es2me3s2ne3x2ra3e2se2te0maar3s2
+be2ce3h3k3s2de3s2es2ge3g3i3s2ha2id3k3l3m3n3r2ke3i3o3s2la3e3i3l3m3s3t2ma3s2na3d3e3g3i3o3s3y2ps2ra3c3d3e3g3k3l3m3s3t3y2sa3
+e3h3k3s3t3u2te3h3s3t3y2ud3l3n3t2wk3n3r3s2xi2ya3o3s2ze3y1ead3l3n3t2ck2ds2ed3k3r3s3t2ff2ga3s2in2la3d3l3s3t2me3o3s2nd3e3g3o
+3t3u2ou3w2rc3e3i3k3l2sa3e3h3s2ta3e3h3s2us2ve2wl3s2ze3z1hos1ibs2ca3e3h3k3o3s2di3s2en2ff2gg3s2ha3i2ke2ld3e3k3l3o3s3t2me2na
+3d3e3g3i3k3o3t3x3y2ps2re3i3k3o3s3v3y2se3o3s3t2te3t3y2xt3y2zz1nas1oai3n3s3t2be3s3y2ch3k3s2de3i3s2er3s2gs2hr2il3t2jo2ke3i3
+o2la3d3e3l3s3t3y2me3i3s2na3g3k3o3s3y2od3i3k3l3n3p3r3s3t2pe3s3y2ra3e3n3s3t2se3h3k3s3t2te3h3i3s3t3u2ue3p3s2ve2wa3n3s2xa2ya
+3l3s2ze3o3z1uch3k2ds2gg3s2id3l3r2le3l2mm3p3s3u2ng3i3s3t2on2ra3e3k3l3r2se3h3k3o3s3t2te3i3s3t2zz1wah1yal2cs2na2th2xo1zee0n
+aam3n2be3k3s2ch2da3s2ff2ga3s2if3k3l3n2la2me3s3u2na3e3g3s2oi3s2pa3e3s2rc3d3e3k3y2ts2ve3y2ys2ze1eal3p3r3t2bs2ck2ds2ed3m3p2
+fs2gs2if2ks2ma3n2ne2on2ps2rd3k2sh3s3t2te3s3t2uk3m2ve3i2ws3t2xt1gai1ibs2ce3k2de3i3s2ed3f3s2fe3f2gh2ll3s2mb3s2ne2pa3s2rl2s
+h3i2te3s2xe3y1oah2bs2ck2de3i3s2el3s2gg3s2il3r2le3l3o2ma3e3s2na3e3g3i2ob3k3n3p2pe2ri3k3m2se3h3y2ta3e3t2ul3n3p3s3t2va2wl3n
+3s3t3y2ys1ubs2ff2ke2ll2mb2ns2rd3l3r3s2ts1yas2ed3s0oafs2ks3y2rs3y2st2th3s3y1bas2es3y2ia3s3t2oe3l3s1cas2cy2he2ta1dah3l3s2d
+s2ea3s2ic2or2so2yl1fay2fs3y1gam2ee2le2re1hed2ia2ms1iks2ls3y2nk3t1kas3y2eh3s2ra2ta1lde3s3y2ea3o3s2id3o2la2ms2pe1mbu2en3r2
+it2ov1nce2er3s2ie2ly2os2st2to2us2yx1ofs3y2hs2ms2ns3t2ps2se3y2ts2ze3y1pah3l2ed3n3s2po2ts2us1rad3l2bs3y2ca3s2do3s2es2fe3s2
+le2ra2ts2yx2zo1sar2es2sa1tic2to1uch2ds2ks2ld3k2ma2pa3h3s2rn3s2st2ts2zo1val2el3n3r2um1wed3r3s2ls3y2ns2re2se2ts1xen3r3s2id
+3m1yer3s3z0paal3n2ca3e3k3o3s3t3y2di3s2ge2hs2id3k3l3n3r3s2le3l3m3p3s3y2ms2nd3e3g3s3t2pa3e3s2ra3d3e3k3p3r3s3t2se3h3s3t2te3
+h3s3u3y2ua3l2ve3s2wa3k3l3s2ys1eag3k3l3n3r3s3t2ba2ch3k3s2ds2ed3k3l3n3p3r3s2gh3s2hs2in2ke2la3e3f3l3s3t2nd3e3i3k3s3t2on2po3
+s2re3i3k3m3n3p3t3v2so3t2ts2ws1fft2ui1hat2ew2is3z2oh3n3s3t2ut1ial3n3s2ca3e3k3s2ed3r3s3t2gs2ka3e3i2la3e3i3l3y2ma3p2na3e3g3
+k3s3t3y2on3y2pa3e3i3s3y2rl3n3s2se3h3o2ta3h3s3y2um2xy2ze1lan3p3t3y2ea3b3d3w3x2ie3m2od3p3t3w3y2ue3g3m3s1oas2ck3o2ds2em3p3t
+2go3y2is2ke3y2le3k3l3o3s3t3y2me3o3p3s2nd3e3g3k3s3t3y2oh3k3l3r3s3t2pe3s2re3k3t3y2se3h3s3t3y2te3s3t2uf3k3r3t2wn3s2xy2zz1ra
+d3m3o3t3u3y2ee3m3p3x3y3z2ig3m2oa3b3d3f3g3m3o3p3s3w2uh2ys1sis2st1tui1ubs2ce3k2ds3u2er2ff2gh3s2ha2ir2ja2ka3e3u3y2la3e3i3k3
+l3p3s3u3y2ma3p3y2na3g3k3s3t3y2pa3s3u2re3i3l3r3s2sh3s2ts3t3z2ys1yas3t2es3t2ic3n2ne2ot2re3o0qadi2id2ts1ins1oph1uad3g3i3t3y
+2ep3y2id3n3p3t3z2od3p0rabi2ca3e3h3k3y2de3s2ff3t2ga3e3g3i3s3u2hs2ia3d3k3l3n3s3t2ja2ke3i3u2le2mi3p3s2na3d3g3i3k3t2ps3t2re3
+k2se3h3p3t2ta3e3h3o3s3u2un2ve3s2wn3s2ya3s2ze3z1ead3k3l3m3n3p3r2bs2ck3s2dd3e3o3s2ed3f3k3l3n3s2fs3t2go3s2hs2if3k3n3s2ke2ly
+2ms2nd3k3s3t3y2os2po3p3s2sh3t2te3s2vs2ws1hea2os2us1iad3l3s2ba3s2ce3h3k3y2de3s2el3m2fe3f3s3t2gg3s2le3l2ma3e3s3u3y2nd3e3g3
+k3s2ot2pe3p3s3t2se3k3p2te3s3t3z2va3e3o2za1oad3m3n3r2be3s2ch3k3s2de3s2ed3s2il3n2ji2ke3s3y2le3f3l2ma3p3s2ne3g3t3z2od3f3k3m
+3n3p3s3t2pe3y2re3t3y2se3t3y2ta3e3i3l3o3s2ue3l3m3p3t3x2ve2ws3t1ube3s3y2ck3s2dd3e3s2ed3r3s2ff2ga3s2in2kh2le3y2me3p3s2nd3e3
+g3s3t2rp3u2sa3e3h3k3t2th3s1yal3s2es2fe2ke2nd2ot2pe0saag2be3s2ck3s2de3i3o3s2fe3t2ga3e3o3s3y2ic3d3l3m3n3r3s2ke3i2le3l3p3s3
+t2ma3e3p3s2nd3e3g3k3s3t2ps2rd3i3k3s2sh3s2te3i2ul3t2ve3s2wn3s2xe2ys1cab3d3g3m3n3r3w2og3p3t3w2ry2ud3g3l3m3p3r3t2ye1eal3m3n
+3r3s3t2ch3o3s3t2ed3k3l3m3n3p3r3s2go3s2if3k3l3r3s2kt2ld3e3f3l3s2me3i2na3d3e3s3t2ps3t2ra3e3f3k3r3s2se3h3s2ta3s3t2wn3s2xt2y
+s1had3h3m3n3t3w3y2ea3d3s3t3w2im3n3p3r3v2mo2od3e3g3o3p3t3w2ri2ul3n3t2wa1ial2bb3s2ce3h3k3s2da3e3h2en3s2ft2gh3n2jo2ka3e2ld3
+e3k3l3o3t2ma3i3p3s2nd3e3g3h3k3s2pe3s2re3i3s2ss3t2te3h3s3z2ze3y1joe1kag3s3t3w2ee3g3n3o3p3r3t3w2id3m3n3o3p3s3t2ol2ry2ua3g2
+yf3r1lab3e3g3m3p3t3w3y2eb3d3e3w3y2id3m3p3t2ob3e3g3p3t3w2ub3e3g3m3r1mee3w2ir3t2og2ug3r1nab3g3p3r3w2eb3d3e2ib3g3p3t2ob3d3g
+3t3w2ub3g2ye1oak3p3r2ba3s2ca3k3s2da3s2fa3t2gs2ho3s2il2ja2ke2la3d3e3i3o3s2ma3e3s3y2ne3g3s2ok3l3m3n3p3t2ph3s2ra3b3d3e3i3n3
+t2ss2th3s2uk3l3m3p3r3s3t2vs2wf3l3m3n3p3s2ya3s1pae3g3m3n3r3s3t3w3y2ec3d3k3t3w2ie3f3k3m3n3t3v2od3t2ry2ud3e3g3n3r1ris1tab3g
+3p3r3t3w3y2ed3m3n3p3t3w3y2ie3m3r2oa3b3p3t3w2ub3d3m3n2ye1uba3s2ch2dd3s2ed3r3s3t2gh3o3s2id3t2kh3s2lk3u2mo3p3s3y2ng3i3k3n3s
+2pe3s2qs2ra3d3e3f2ss3u1wab3d3g3m3n3p3t3y2ee3y2ig3m3z2ob3p3t2um1ybo2ce2ed3n3s2ke2li2nc3d3e2pe3h0taal2bi3s3u2ce3h3k3o3t2ds
+2ed3l3s2gs2ha3r2ig3l3n3s3t2ka3e3i3s3y2la3c3e3i3k3l2me3p3s2na3e3g3h3k3s2os2pa3e3s3u2ra3e3n3o3p3s3t2sh3k3s2te3h3s3t3u2us3t
+2va3s2wa3s3t2xa3i2ys1ead3k3l3m3r3s3t2ch3s2ds3y2ed3k3l3m3n3r3s2ff3s2gg3s3u2hr2il3n2la3d3e3l3s3t2me3p3s2nd3e3s3t2pa2rf3m3n
+2st2te3h3s2ws2xt1hae3n3r3t3w2ee3m3n3w3y2ig3n3o3r3s2on3u2ro3u2ud3g3s1ian3r2ce3h3k3s2de3s3y2ed3r3s2ff3t2ge3s2ka3e3i3s2le3l
+3s3t2me2na3d3e3g3k3s3t3y2pi3s3t2re3l3o3r2te3i2vy2zz1oad2by2ck3o3s2ds3y2ea3d3s3y2ff3t3u2ga3e3s2ho2il3t2ke3o2la3d3e3l3t3u2
+mb3e3o3s2ne3g3k3s3y2ok3l3m3n3t2pe3h3i3o3s2ra3c3e3i3n3o3r3s3t3y2sa3e3h3s3t2te3s2uk3n3r3t2wn3s3t3y2yo3s2ze1rad3m3p3t3y2ee3
+f3k3s3t3w3y3z2ie3g3m3n3o3p2od3g3n3p3t3w3y2ue3g2ye3p1sar2ks1uan2ba3e3s2ck2fa3f3t2gs2is2le2mp3s2na3d3e3g3s3y2ps2rf3k3m3n2s
+h3k2ts3u2zz1wae3l3s3y2ee2ig3n3t2os1yde2ed3e3r3s2gs2in2ke2mp2nd3e2pe3o3p3y2re3o2te1zar0udal2on3s1eys1fos1ghs2ly1kes1lan2e
+s3x2na2us2va1mbo2ma2ph3s3y2ra2us1nai3u2be2ce3i3o2de3o3y2is3t2to1pas2by2do2go2on2sy2ta1rao2bs2de3s3y2ea3s2ge2ic2ns2ps2sa2
+us2va1sed3r3s1tas2es2is2us1vae3s2ea0vacs2de2es2gi3s2il3n3r2le3i2mp2ne3g3s3t2ra3e3s3y2sa3e3t2ts3u2us3t2vs2ws1eal2ep3r3s2g
+a3o2hm2il3n2la3d3e3l2na3d3t2ra3b3d3s3t3y2st2to3s2xt1iae3l3s2be3s2ce2de3s2ed3r3s3w2ga3s2ld3e3l2ms2na3e3o3s3t3y2ol2re3l2sa
+3e2ta3e2va3e3o2zy1lei2og1oar2es2id3p2la3e3k3s3t2rs2te2ws1ril2ot3u3w1ugg3h3s2ln2ms0waac2bs2ck2dd3e3i3s3t3y2es2ff3t2ge3s2i
+d3f3l3n3r3s3t2ka3e3f2ld3e3i3k3l3y2me2nd3e3s3t3y2ps2qf2rb3d3e3k3m3n3p3s3t3y2se3h3p3t2te3s3t2uk3l3r2ve3y2wa3e3l3s2xy2ys1ea
+k3l3n3r2bs2ds2ed3k3l3m3n3p3r3s3t2ft2id3l3r2ka2ld3k3l3s3t2mb3s2na3d3s3t2pt2re3o3t2st2ta3s2xe2ys1hae3m3p3t2ee3n3t3w3y2id3g
+3m3n3o3p3r3t3z2oa3m3p3t3w2up2ys1ice3h3k2de2el2fe2gs2ki2ld3e3i3l3t3y2mp2nd3e3g3k3n3o3s3y2pe2re3y2se3h3p3s3t2te3h3s2ve1oad
+2ck2es2fs2gs2ke3s2ld3f2mb2nk3s3t2od3f3l3n3s3t2ps2rd3e3k3m3n3t2st2ts2ve2wf3s1rap2en2it1uds3u2ll2ss1ych2es2le2nd3n3s2te0xr
+ay1yst0yaar2ba2ck2ds2ff2gi3s2hs2ks2ld3e2ms2ng3k2pp3s2rd3e3k3n3r2te2ud3p2wl3n3p3s3y2ys1bet1ead3h3n3r3s2bo2ch2de2ed2gg2ld3
+k3l3m3p3t2ns2ps2rd3k2sk3t2ti3t2uk2ve2ws1goe1ids2ke2ll2ns2pe3s2rd3k3r2te1lem2ke1mpe3t1obs2ck2de3h3s2ga3h3i2ke3s2ld3k2mp2n
+d3i3t2of3p2re3k3p2uk3r3s2we3l3s2yo1uan2ca3h3k2ft2ga3s2ke3o3s3y2le2mp2nx2ps2rt2tz2zu1wis0zack2gs2ny2ps2rf3i2ti1eal3s2bu2d
+s2es2in2ks2ls2ps2rk3o2st2ta2ze1hos1iff2gs2la3l2mb2nc3e3g3s2ps2te3i3s2zz1obo3u2ea2ic2ls2na3e3k2om3n3s3t2ri2uk1ulu2pa2rf1y
+ga2me1zzs
+5:
+0aahed2lii2rgh3ti1baca4i4k4s3ft3ka3mp3nd3se4h4k3te3ya2bas3ed4s4y3ot2cee2eam4r3le3ts2hor2ide3es2led4r4s4t3ow2mho2ode3hm3i
+l3ma3on3rd4e4t3ut3ve2ram4y3im4n4s2sey3it2una4e3se3ts3zz2yes3sm4s1cais3ri2cas3oy2erb4s3ta2har3ed4s3oo2ids4y3ng4i2kee4r2me
+s3ic2ned4s2ock3ld3rn2red4s3id2ted3in3on4r2ute2yls1dage3pt3ws3ys2dax3ed4r3io3le2eem3pt2han2ieu3os3ts2man3en3in4t4x2obe4o3
+pt3re4n3wn3ze2rad3ed2sum2uki3lt3nc3st2vew2yta2zed4s1ecia2des2gis2ons2rie3os2sir1fald3ra4s2ear2fix2ire2laj2oot3re3ul2rit3
+os2ter1gain3ma4i3pe3rs3st3te3ve3ze2ene4t3rs2ger3ie3ri4o4y2has2ila4e3ng3os3sm4t3ta2lee4t4y3oo4w3us2mas2oge3ne4s4y3od3ra2r
+ee3ia4n2ued4s3na3ti1head4p3nt2igh3nd4g4t2old2ull3ru1idas3ed4r4s3oi4s2ery2gas3ht2led2med4r2nee3ga2oli2red4r3ns3th4s2sle2t
+ch3us2ver2zle1jiva2uga2wan1kees3la3ne2ing3ta2kas1laap3ck3mo3nd4e4g4s4t3pa4s3rm4y3te3ys2bas3ee3um2cid3os2dea4r3ol2eck4s3f
+s4t3ph3rt3ws3ye2fas2gae4l4s3id4n3or3um2ias3bi3en3fs3gn3ke3ne3st3ve3ya2kie3os3yd4l2lay3ee4l4y3is3od4t4w4y3yl2mah4s3eh4s3u
+d4g2ods3ed4s3ft3ha3in3ne4g3of4s3ud3we2pha2tar3er3ho3os2ula3ms3re2way1mahs3in3ss3te3ut3ze2ban3er3it3le3os3ry2eba3er3nd4e4
+s4t2ias3ce4i3de4o4s3es3ga4o3ne4o4s3rs3ss3ty2las2man3on4s2nia4c4o2oks3le3ng3rt3ur3ve3wt2ped3le4y3ul2rit2uck3se2yls1nana3t
+a2cho3le3on2dro2ear3le3nt2gas3el4r3le4o3ry3st2igh3le4s3ma4e4i3on3se2ker3hs3le3us2las2nal4s4t3ex3oy3ul2oas3de3le3my2sae2t
+ae4r4s3ed4s3ic4s3ra4e3sy2vil2yon1orta1pace3ge3id3rt3yd4s2eak3ek3rs4t4y2gar2hid4s2ian3ng3ol3sh4m2nea2ode4s3op3rt2pal4y3el
+3le4y3ro3ui4y2res3on2ses3is3os2ted4r3ly1quae4s1raba3ks3me3rs2bas3or2ced3os3us2deb3or3ri2ead4e4l4r4s3ca3dd4e3fy3ic3na4e3p
+a3re3te4s4t2gal4n3il3le3ol4n4t3ue4s2hat2ias3el3ki3ls3ot3se4h2ked2led4s2med4r4t3il3or2nas3ut2oba3ha3id3ma3se2pas3en2rah4s
+4y3et3is3ow2sis3on2tal3el3ic4s3sy2uhe3ms2val3os2yls1sana2cot3us2dic2hed4n4s4t2ide2ked4r4w3oi4s2pen4r3ic4s3ro2sai4m4y3et4
+z3ot2ter3ir3un2way3im2yla1taps3xy2igi3lt3my2las2man4s2ocs3ke4s3ll3ms4y3ne4y3py2ria4p2tap4r3ic2uas1udad3io4t2ger3ht3ur2la
+s3ic3oi4s2mil2nes3ts4y2rae4l4r4s3ei4s3ic4s3um2tos2xin1vail3le3nt3st2els3ns3rs4t2gas2ian3ne3on3se4o3ze2oid3ws2yze1wait3ke
+3rd4e4n3sh3to3ve3ys2dls2eel3to2ful2ing2mry2ned4r2oke3ls3rk1xels2ial3le4s3ng3om4n3te2led4s2man3en2oid3ne4s1yahs2elp2gre2i
+ns2ont2res3ie1zans2ide4o3ne2lon2oic3le3ns3te4h2uki3re4n4y2ygy3me4s0baaed3ls2bas3el4s3ka3oo3ul4s2cca4o4y3ha4s3ks3on2ddy3g
+e3ly2els2ffs4y3ts2gel3gy3hs3ie2hts3us4t2ils3rn3th4s3za4e2jan3ra4i3us2ked4n4r4s3ra2las3ds4y3ed4r4s3ks4y3ly3ms4y3oo3sa3ti3
+un4s2mbi2nak4l3co4s3da4h4s4y3ed4s3gs3ia3jo3ks3ns3ts4u4y3ya2pus2rbe4s4y3ca3de4o4s4y3ed4r4s3fs3ge3ic3ks4y3ms4y3ns4y3on3ps3
+ra4e4o4y3ye2sal4n3ed4n4r4s3ho3ic4j4l4n4s3ks3on3se4i4o4y3ta4e4i4o4s2tch3ed4s3he4s3ik3on3ta4s4u4y2uds3ks3lk3rs2vin2wds4y3l
+s3ns3rs3ty2yed4s3le3ou3ts2zar3oo1each3ds4y3ks4y3ms4y3no4s4y3rd4e4s3st3th4s4y3us4t4x2bop2cap3ke4s2dad3el4s4w3im3ye2ech3di
+3fs4y3ps3rs4y3ts2fit3og2gad4n4r4t3em4t3in3ot3um4n2ige4y3ng2kah2lah4r4y3ch3ee3ga3ie3le4s4y3on4w3ts2mad4s3ix3ud2nch3ds4y3e
+s4t3ga3is3ne4i4y3to4s4y2pat2ray3es4t3gs3ko4s3me4s3ob3ry3th3yl2sat4w3ee4s4t3it3om4t3ti4s2tas3ed4l4s3hs3id3on3ta4y2vel4r3o
+r3ue3vy2wet3ig2zel4s3il1hais3ji3ng2els2oot2una3ts1iach3li4y2bbs3le2ccy3ep4s2ddy3ed4r4s4t3is3on2eld3rs2ffo4s4y3id2gae3gs4
+y3ha4t3ly3os4t2jou2ked4r4s3ie2lbo4y3ed4s3ge4y3ks3ls4y2mah4s3bo2nal3di4s3er4s3ge4o4s4y3it3ks3ts2ogs3me3nt3ta2ped3od2rch3d
+s3ks3le4s3os3rs3se4y3th2ses3ks3om4n2ter4s3os4u3sy3te4s4y2via3vy2zes3zo4y1labs3ck3de4s4y3er4s3ff3gs3hs3in3me4s3nd4k3re4t3
+se4h4t3te4s4t3ud3wn4s3ys3ze2eak4r4t3bs3ed4p4s3nd4t3rt3ss4t3ts3ys2imp4y3nd4g4i4k4s4y3ps3ss4t3te4s4z3ve2oat3bs3ck4s3gs3ke3
+nd3od4k4m4p3re3ts3wn4s4y2ubs3de4y3ed4r4s4t4y3ff3id3me3nk4t3rb4s4t3sh2ype1oabs3ks3rd4s4t3st3ts2bac4k4s3by3ol2cca4e4i3he3k
+s2ded4s3ge3hi3le2eps3ts3uf2ffo4s2gan3ey3gy3ie3le3us2hea3os2ils3ng4k3te2ked4h4s3os2lar4s3ds3es3ix3ls3os3ts3us2mas3be4o4s2
+nce3ds3ed4s4y3go4s3ie3ks3ne4y3us3za4e2oai4y3by3dy3ed3fy3gy3hs3ks4y3ls3ms4y3ng4s3rd4s3se4t3th4s4y3ze4y2rak4l4s4x3de4s3ed4
+e4l4r4s3go3ic3ks3ms3na4e3on3ts4y4z2sie3ks4y3om4n3sy3un2tas3ch3el4s3hy3te4s4y2uge4h3ks3le4t3nd4s3rd4g4n3se4y3ts2vid2wat3e
+d4l4r4s4t3ie3ls3ne3rs3se2xed4n4r4s3ty2yar4u3ed3fs3gs3la3os3sy2zos1raai3ce4h4k4t3ds3es3gs3id4l4n3ke4s4y3me3nd4e4k4s4t3sh4
+s4t3ts3va4e4i4o3wl4n4s3xy3ys3za4e2ead4k4m3de4s3ed4m4r4s3id4s3me3ns4t3re4s3ve3ws3ys2iar3be3ck3de3ef4r4s3gs3ki4s3ll3ms3ne4
+g4k4s4y3os3se4k4s3th4s4t3ze2oad3ch4k3ds3gh4s3il3ke3me4o3nc4d3od4k4l4m4s3se4y3th3wn4s2ugh3in4t3le3me3ng4t3sh4k4t3te4s1uat
+s3ze2bal4s3ba4y3us2chu3ko4s4u2das3dy3ge3is3os2ffa4e4i4o4s4y3os3ty2ggy3le2hls3rs2iks3ld4t3st2kes2lbs3ge4y3ks4y3la4s4y3se2
+mbo3fs3ph4s4y2nas3ce4h4o3de4h4s4t4u4y3gs4y3ia3je4y3ko4s3ns4y3ts4y3ya2oys2ppy2ran4s3bs3ds3et3gh4s3in3ka4e4s3ls4y3ns4t3oo3
+ps3qa3ro4s4y3sa4e4t2sby3ed4s3hy3ks4y3su3ti4s2tch3eo4s3le3te4s4y3ut3yl2xom2yer2zzy1wana3zi1yded4s2ked4s2law2res3ls2ssi2te
+s2way0caaed2bal4s3by3er3in3le3ob4c3re2cao4s3he3ks4y3ti2ddy3ee4s4t3ge4y3ie4s3re2eca3se2fes3fs2ged4r4s4y3ot2how2ids3ns3rd4
+n2jon3un2ked4s4y2lfs3id4f4x3ks3la4s3ms4y3os3pa4s3ve3yx2man4s3el4o4s3is3os3pi4o4s4y3us2nal3dy3ed4h4r4s3gs3id3na4s4y3oe4n3
+so4t3to4s4y2pas3ed4r4s4x3hs3iz3le3on4s4t3ul4t2rap4t3bo4s4y3di4s4y3ed4r4s4t4x3go3ks3le4s3ns4y3ob4l4m4n3pi4s3rs4y3se3ta4e4
+s3ve4y2sas3co3ed4s3ks4y3te4s3us2tch3er4s3ty2uda3ks3ld4k4s3ms3ps3sa4e2vas3ed4l4r4s3ie4l2wed3ks2xon1ease3ze2bid2cal3um2dar
+3ed4r4s3is2iba3li4s2leb3la4i4o4s3om3ts2nse3to4s4u2orl2pes2rci3ed4s3ge3ia4c3ne3os3ts4y2sse3ta4i2tes3yl2zve1hace4k4o3do4s3
+fe4f4t3in4r4s3lk4s3mp4s3na4g4k4t3os3pe4s4t3ra4d4e4k4m4r4s4t4y3se4m3ts3ve4s3wk4s3ya4s2eap4t3ck3ek4p4r3fs3ka3la4p3mo3re4t3
+ss4t3th3vy3ws4y2iao4s3bs3ca4h4k4o4s3de3ef4l3ks3ld4e4i4l3mb4e4o4p3na4e4o4s3ps3rk4l4m4o4p4r4t4u3ts3ve4s4y3zz2ock4o4s3de3gs
+3ir3ke4o4y3la4i4o3mp3of4k4m4n3ps3rd4e3se3ta4t3ut4x3wk4s2ubs3ck3fa4f3gs3mp4s3nk3rl4n4r3se3te2yle3me3nd1ibol2ded4r4s2els2g
+ar3gy2lia3ls2mar3ex2nch4t3es2ons2ppi2rca4s3es3ls3ri2sco3sy3ts2tal3ed4r4s2ves4t3ic4e4l3vy1lach4k3de4s3es3gs3im3me4p4s3ng4
+k4s3ps4t3ro4t4y3sh4p4s4t3ts3ut3ve4i3ws3ys2ean4r4t3ck3ek4p3fs4t3gs3ik3ms3pe4t3rk3ve3ws2ick3ed4s3ff4t3mb4e3ne4g4k4t3pe4s4t
+2oak4m3ck3ds3ff3gs3ke3mb4p3ne4k4s3op4t3ps3se3te4h4s3ud4r4s4t3ve3wn4s3ye4s3ze2ubs3ck3ed4s3mp3ng4k2ype1nida1oach4t3la4s4y3
+pt3rb3st3te4i4s2bbs4y3ia3le3ra3za2cas3ci4o3ky3oa4s2das3ec4d4n4r4s4x3on2eds2ffs2gie3on3ue2hab3en3oe4g4s2ifs3gn3ls3ns3rs3t
+s2ked4s2las3by3ds3ed4s4y3ic4n3ls4y3og4n4r3ts3za2mae4l4s3be4i4o4s4y3er4s4t3fy3ic4x3ma4o4s4y3po4s4t3te3us2nch3do3ed4s4y3fs
+3ga4e4o3ia4c4n3ks4y3ne4s3te4o3us3vo2och3ed4e4r4y3fs3ks4y3ls4y3mb4s4y3ps4t3st3ts3ze2pal4y3ed4n4r4s3py3ra3se4y2ral4m3be4y3
+ds3ed4r4s4y3gi3ia3ks4y3ms3ni4o4s4u4y3ps3se4o2sec4d4s4t4y3ie3ta4e4s2tan3ed4s3hs3ta4s2uch3de3gh3ld3nt3pe4s3rb4d4e4s4t3ta4h
+2ved4n4r4s4t4y3in2wal4n3ed4r3ks3ls3ps3ry2xae4l3ed4s3ib2yed4r3ly3pu2zed4n4s4y3ie1raal3bs3ck3ft3gs3ic4g3ke3me4p4s3ne4k4s3p
+e4s4y3re3sh4s3te3ve3wl4s3ys3ze4y2eak4m3do4s3ed4k4l4p4s3me4s3na3pe4s4t4y3ss4t3we4s2ias3bs3ck3ed4r4s3me4p4s3ne3os3pe3se4p3
+th4s2oak3ci4k4s3ft3gs3mb4e3ne4k4y3ok4l4n3ps3re3ss4t3up4t3wd4n4s3ze2uck3de4s4y3el4s4t3ft3mb4p3nk3or3ra3se4h4t4y3ve2wth2yp
+t1tene1ubby3eb4d4r4s3ic4t2ddy2ffo4s2ifs3ng3sh3ts2kes2lch3et4x3ls4y3ms3pa3ti4s4y2mec3in2ndy3ei2pel3id3pa4y2rat3bs3ch3ds4y
+3ed4r4s4t3fs3ia4e4o3li4s4y3ns4y3rs4y3se4i4t3ve4y2sec3hy3ks3ps4y3so3um2tch3er4s4y3ie4n4s3to4y3up2vee1wtch1yano4s2ber2cad4
+s3le4o2der2lix2mae4r4s3es3ol2nic2sts2tes3on1zars0daals2bba2ces3ha3ks2dah4s3dy3os2ffs4y2gga4y3os2hls2iko3ly3ne4t3ry3sy2ke
+r2led4s3is3le4y3ts2man4r3es3me3ns3ps4y2nce4y3dy3gs3io3ks3ny3ts2raf3bs3cy3ed4r4s3ga4s3ic4s3ks4y3ns3re3ts3zi2shi4y2tal3ed4
+r4s3os3to3um2ube4s4y3ds3lt3nt3rs3ts2ven3it2wah3ds3ed4n3ks3ns3ts2yan3ch3nt2zed4r4s1eads3ir3ls4t3ns3re4n4s4y3sh3th3ve3ws4y
+2bag4r3by3el4s3it3ts3ud4g4r4s4t3ye2cad4f4l4y3ko4s3or4s4y3ry2dal2eds4y3ly3ms3ns3ps3re4s3ts3ve4s2fat3er3fo3is3og2gas3um4s2
+ice3ds3fy3gn3ls3sm4t3ty2ked4s3ko2lay3ed4s3fs4t3is3ls4y3os3ph3ta4s3ve2man3es3ic4t3ob4n4s3pt3ur2nar4y3es4t3im4s3se3ts2oxy2
+pot3th2rat4y3by3ed4s3ig3ma4s3ns3os3ro4y3th3vs2sex3hi3ks3se2ter3ox2uce2vas3el3il3on4t2wan4r4x3ed2xes3ie1haks3ls2obi3le4l4
+s3ti3ws2uti1iact3ls3ne3ry3zo2bbs2ced4r4s4y3ht3ky3ot3ta4s4y2ddy3ie3os3st2ebs3ne3ts2ffs2ght3it2kas3ed4r4s4y2lli4s4y2mer4s3
+ly3ps2nar3ed4r4s3ge4o4s4y3ic3ky3na3os3ts2ode3ls3ta2ppy3so2ram3er3ge3ke4s3ls3ts4y2sas3ci4o4s3hy3ks3me2tal4s3ch3ed4s3sy3to
+4s4y3zy2van4s3ed4r4s3is3na3os4t3vy2wan2xie4t2yas2zen3zy1jinn4s1oabs3ts2bby3ie3la3ra4o2cht3ks3os2ddy3ge4y3os2eks3rs3st3th
+2ffs2ges4y3go4y3ie3ma2hyo2ilt4y3ng3ts2jos2lce4i3ed4s3ia3ls4y3ma3or4s3ts2mal3ed4s3ic2nah4s3ee4r3ga4s3ko3na4e4y3or3sy3ut2o
+bs3ce3dy3ks3le4s4y3ms4y3na3rn4s3zy2pas3ed4r4s4y2rad3ba4s3ee4s3ic4s3ks4y3ms4y3ps3rs3sa4e3ts4y2sed4h4r4s2tal3ed4r4s3ty2uar
+3bt3ce4s3gh3ks3la3ma4s3ps3ra3se3ts2ved4n4r4s3ie2war3ds4y3ed4l4r3ie3le4s4y3na4s4y3ps3ry3se3ts2xie2yen3ly2zed4n4r4s1rabs3c
+k4o3ff4t3gs3il4n3ke3ma4s3nk4t3pe4s3ts3ve3wl4n4s3ys2ead4m4r3ck3ed4s3gs3ks3nt3re3ss4t3ys2ibs3ce3ed4r4s3ft3ll4y3nk3ps4t3ve2
+oid4l4t3le4l3me3ne4y3ob4g4k4l4p3ps4t3ss3uk3ve3wn4s2ubs3gs3id3ms3nk3pe3se4y3xy2yad3er3ly1sobo3mo1uads3ls3ns3rs2bbo2cal4t3
+es3hy3ks4y3ts2ddy3ed4s2els3ts4t2ffs3us2ing3ts2kas3ed4s3ka2les3ia3ls4y3se2mas3bo4s3ka4y3my3ps4y2nam3ce4h3es3gs4y3ks3no4y3
+sh3ts2omi4o2ped4r4s3le4y3py2ral4s3ed4s3gy3ns3oc4s4y3ra4s4y3st3um3zi2sks4y3ts4y2tch2vet2xes1waal3le4m3ms3ng3rf3um2eeb3ll4
+t2ile3ne1yads2ers2ing2kon2nel4s1zhos0eager3le3re2les2ned2rds3ed3ls4y3ns3st3th2sed4l4r4s3le3ts2ten4r3he2ved4s1bbed4t2ons4
+y3ok1cads2hed4s3os2lat2rus1dema2ged4r4s2ict3fy3le3ts2uce4t1ejit2rie2ven3ns1ffed1gads2ers3st2gar3ed4r2mas2ret1hing1ider3o
+s2ght3ne2ked3on2lds2sel1ject1king2kas1lain3nd4s3te2bow2chi2der3in2ect3gy3mi2fed3in2iad3de3nt3te2men2oge4y3in3pe4s2pee2si
+n2ude3te2van3er4s1macs3il2bar4y3ed4r3og4w4x3us2cee2eer3nd3ry3us2irs3ts2mas3er4t4w3ys2ong3te3ve2pts4y2ule3re2yde4s1nact3r
+m3te2ded4r4w3ow3ue2ema4y3ws2fix2iac2joy2lit2mew2nog3ui2oki3ls3rm3ws2rol2sew3ky3ue2ter3ia3ry2ure4n2voi4y2zym1orls2sin1pac
+t2ees2hah4s3od4r2ics2och3de3pt3xy2ris1qual3id4p1rase2bia2ect3vs2gon4s4t2hus2ica4k4s3ng2ned4s2ode3se2red3or2ses2uct3go3pt
+3vs2ven3il1scar3ot2ile2kar3er2nes2say3es2ter3oc4p3ro1tage3pe3ts2ens2hal3er3ic3os3yl2nas2tin3le2ude3is2wee2yma1ughs2ked2p
+ad2ros2sol1vade2ens4t3rt4y3ts2hoe2ict3ls3te2ohe3ke1wers3st2how2ked1xact3lt3ms2cel2eat3cs3em3me3rt2ies3le3ne4g3st3ts2ode3
+ns2pat3el3os2tol3ra2ude3ls4t3rb1yass2ers2ing2ots2ras3es3ie4r0fabby3le2ced4r4s4t3ia3ts2ddy3ed4r4s3ge3os2ena3ry2ffs2ggy3in
+2iks3ls3ne4s4t3rs4y3th2ked4r4s4y3ie4r2laj3ls3se2med4s2nal3cy3ds3es3ga4o4s3ks3on4s3um2qir2rad3ce4i4y3ds3ed4r4s3le4s3ms3os
+3se3ts2sci3ti4s2tal3ed4s3ly3so3ty3wa2ugh3ld4t3na4s3rd3ts3ve2vas3el4r4s3or3us2wns4y2xed4s2yed4r3ne3re2zed4s1eals3re4s4t3s
+e4t3ts3ze2cht3it3ks2dex2ebs3ds3ls3ns3rs3se3ze2hme2ign3nt3st2lid3la4s4y3on3ts4y2mal3es3me4y3ur2nce3ds4y3is3ks3ny3ts2ods3f
+f2ral3er4s3ia3ly3mi4s3ns4y3ry2sse3ta4s4y2tal4s3ch3ed4s3id3or3ta4s3us3wa2uar3ds3ed2ver2wer2yed4r3ly2zes3zy1iars3ts2ber3re
+4o2ces3he4u3in3os3us2des3ge3os2efs3ld3nd4t3re4s4y3st2fed4r4s3th4y2ght3os2ked4s2lar3ch3ed4r4s4t3ii3le4o4s4y3mi4s4y3os3th3
+um2nal3ca4h3ds3ed4r4s3is3ks3ny3os2ord2qhs3ue2red4r4s3ie3ks3ms3ns3ry3st3th2scs3hy3ks3ts4y2tch3ly3na3te4s2ver4s2xed4r4s3it
+2zzy1jeld2ord1labs3ck3ff3gs3il4r3ke4s4y3me4m4s4y3nk4s3ps3re4y3sh4k3ts3va3wn4s4y3xy3ys2eam4s3ck3er4s4t3gs3me3sh3ws3xo3ys2
+ick4s3ed4r4s3mp4s3ng4t3ps3rs4t3sk3te4s4t2oat3bs3ck4s3es3gs3ng3od4r3ps3ra4s4y3sh4s3ta4e3ur4t3wn4s2ubs3ed4s4y3ff3id3ke4y3m
+e4p3ng4k3or3rr3sh3te4y3yt2yby3er3pe3te1oals3ms4y2cal3us2ehn2gey3gy3ie3le3ou2hns2ids3ls3ns3st2lds3ey3ia4c4e4o3ks4y3ly2mes
+2nda4s4u3ly3ts2ods4y3ls3ts4y2ram4y3bs4y3ce3do4s3el4s4x3ge4o3ks4y3me4s3te4h4s4y3um3za4e2ssa4e2uat3ds3er4t3le4s3nd4t3rs3th
+2vea2wls3th2xed4s3ie2yer3le3ne1rabs3ck4t3gs3il4m3me3nc4k3pe4s3ss3te4i4s3ud4s3ys2eak3ed4r4s4t3it3md3na3re3sh3ts2iar3bs3ed
+4r4s3gs3ll3se4k4t3th4s4t4z3ze4z2ock3es3gs3nd4s4t3re4n4y3sh4t3th3wn4s4y3ze2ugs3it3mp3sh4t2yer1ubar3by3sy2cus2ddy3ge2els3r
+o2ffs4y2gal3gy3ie4o3le4y3ue4s2jis2lls4y2med4r4s4t2ndi4s4y3gi4o4s3ks4y3ny2ral4n3ca3ls3ol4r3rs4y3th3ze4y2sed4e4l4s3il3sy3t
+s4y2ton2zed4e4s3il3zy1yces2ked4s2les2rds2tte0gabba4y3le2ddi3es3ge3id4s3je4o3so2ffe4s2ged4r4s2ids3ly3ns3rs3ta4s4t2jos2lah
+4s4x3ea4s3ls4y3op3ut3vo2mas4y3ba4e4o4s3ed4r4s4y3ic4n3ma4e4y3ps3ut2nch3dy3ef4v3gs3ja3of3ts2ols2ped4r4s3os3py2rbe4o4s3da3i
+s3ni3re3th3um2ses3ps4y3sy3ts2ted4r4s3hs3or2ucy3ds4y3ge3je3lt3ms4y3nt3ps3rs3ss3ze4y2vel3ot2wcy3ds3ks4y3ps3sy2yal3er3ly2za
+l4r3ed4r4s3on4o1eals3ns3re4s3ts2bur2cko4s2eks4y3ps3se4t2ist3ts2lds3ee3id3ly3ts2mel3ma4y3ot2nal4s3es4t3ic4e4i4p3ny3oa4m3r
+e4o3ts4y3ua4s2ode3id2rah3be3es3le3ms4y3ne2sse4o3te4s2tas3up2ums2yan3er1hast3ts3ut3zi2ees3st2ost3ul2yll1iant2bed4l4r4s3li
+3us2ddy2fts2gas3he3ot3ue2las3ds3et3ls4y3py3ts2mel3me3ps4y2nge4s3ks3ny3zo2pon3po4y3sy2rds3ls4y3ns3on4s3rs3sh3th4s2smo4s3t
+s2tes2ust2ved4n4r4s2zmo1lace3de4s4y3ik4r3ms3nd4s3re4y3ss3um4r3ze4y2eam4n3ba4e4y3de4s3ed4k4s4t3is3ns4t3ys2ial4s3bs3de3ff4
+t3ke3me4s3nt3sk3ts4z2oam4t3be4i4s4y3de3gg3ms3om4p3ps3ry3ss4t3ut3ve3ws3ze2ued4r4s4y3gs3me4s3on3te4s2yph1narl4r4s3sh3ts3wn
+4s2ome3ws1oads3fs3ls3ry3ts4y2ban4r3bi4o4y3is3os2det3ly3so2els3rs3st3th4y2fer3fs2gga3os2ier3ng2jis2lds4y3em4s3fs3ly3pe4s2
+mbo3er3pa2nad3ef4r3gs3ia4f3ks3na3of3ys3zo2oby3ds4y3ey3fs4y3gs3ks4y3ld4s4y3ns4y3ps4y3rs4y3se4y2pak3ik2ral4s3ed4s3ge3is3ms
+4y3ps3se4y2sht3se2ths3ta2uch3ge3ks3ra4d3ts4y2wan3ds3fs3ks3ls3ns2xes2yim3le1raal3bs3ce3de4s3ff4t3il4n4p3ma4e4p4s3na4d4s4t
+3pe4h4y3sp4s3te3ve4s4y3ys3ze2eat3be4o3ce3ed4k4n4s4t3ge4o3in3ns3se3ve3ws3ys2ice3de4s3ef3ff4t3gs3ke3ll3me4y3nd4s3ot3pe4s4t
+4y3se4t4y3th4s3ze2oan4t3dy3gs3in3ks3ma3ne3of4m3ss4z3ts3uf4p4t3ve3wl4n4s2rls3rl2ubs3ed4l4s3fe4f3me4p3nd4t2yce3de3ke3pe4t1
+uaco3na4o4s3rd4s3va2cks4y2des2ess4t2ffs2gas2ide4s3ld4e4t3mp3ro3se2lag4r4s3ch3es4t3fs4y3ls4y3ph4s4y2mbo3ma4y3ps2ndy3ge4y3
+ks4y3ny2ppy2qin2rge3ls4y3ns3ry3sh3us2shy3la4e4i3sy3to4s4y2tsy3ta4y2yed3le3ot3se1wine1yals2bed4s2eld2mps2nae3ie3ny2oza2pp
+o4y3sy2ral3ed4s3on4s3us2tes2ved4s0haafs3rs2bit3le3us2cek3ks2dal3ed4s3ji3st2ems3ts2ffs3is4z3ts2ggs2has2ick3ka4s4u3ls4y3ns
+4t3rs4y3th2jes3is3ji2kam4s3ea4s3im3us2lal3ed4r4s3fa4s3id3lo4s3ma4s3on4s3se3ts3va4e2mal3ba3ed4s3my3za2nap3ce4h3ds4y3gi4s3
+ks4y3sa4e3ts2ole3ma2pax3ly3py3us2ram3ds4y3ed4m4s3im3ks3ls3ms3ns3os3ps4y3ry3sh3ts2shy3ks3ps3ta4e4y2tch3ed4r4s3ha2uds3fs3g
+h3ld4m4s4t3nt3se3te2ven4r4s3oc2wed3ks3ms3se2yed4r4y3le2zan3ed4l4r4s1eads4y3ld4s3me3ps4y3rd4e4s4t3st3th4s3ve4y2ben4s2cht3
+ks2der3ge4y2eds4y3ls3ze2fte4s4y2ids3gh3ls3rs3st2jab3ra2led4s3io4x3lo4s3ms3os4t3ps3ve2mal3es3ic4n3ps4y2nce3ds3ge3na4y3ry3
+ts2par2rbs4y3ds3es3ls3ma4s3ns3on4s3ry3se3tz3ye2sps3ts2tes3hs2uch3gh2vea2wed4r3gh2xad3ed4r4s3yl2yed1iant2cks2ded4r4s2ems2
+ghs4t2jab3ra2ked4r4s3oi2lar3ch3lo4s4y3ts3um4s2mbo2nau3ds3ge4s3ky3ny3ts2ois2ply3po4y2red4e4r4s2ssy3ts2tch3he2ved4r4s2zen1
+oaed3gy3rd4s4y3st2bby3os2cks3us2dad3ja2ers2gan3en3gs3hs2hed2ick3ks3ng3se4t2kas3ed4s4y3is3ku3um2lds3ed4s4y3ks3la4o4y3ms3o
+n3ts2mas3ed4r4s4y3ie3me3os2nan3da4s3ed4r4s4y3gi4s3ks4y3or2och3ds4y3ey3fs3ka4s4y3ly3ns3ps3rd4s3sh3ts4y3ve2ped4r4s3py2rah4
+l4s3de3is3me3ns3se4t4y2sed4l4n4r4s4y3ta4s2tch3el4n3ly3ty2uff4s3gh3nd3ri4s3se3ts2vea4d4l4n4r4s2wbe3dy3es3ff4s3ks3ls3re3so
+2xed4s2yas3ed3le1ubby2cks2dna3ud2ers2ffs4y2ger3gy2hus2ias2las3es3ks4y3lo4s4y2man4s3fs3ic4d3or3ph4s4y3us2nch3ks4y3ts2rds3
+ls4y3ra4y3st3ts2shy3ks4y3os3sy2tch3ia2zza4y1wyls1ydra4o2ena4s2ing2kes2las3eg4s3ic2men3ns2nde2oid2ped4r4s3ha4y3os2rax2son
+2the0iambi4s1brik1cers2hed4s3or2ier3ly3ng2ker3le2ons2tal3ic3us1dant2eal4s3es3nt2iom4t2led4r4s2ola4s2yll4s1ftar1gapo2ged2
+loo3us1hram1kans3ts2ons1leac4l3um4s2iac4d4l3um2ler3th1mage4o3ms3ri3um2bar3ed3ue2ide4o4s3ne4o2mew3it4x2ped4l3is3ly3ot2shi
+4y1nane3pt3rm2box3ye2cle3og3ur4s4t2dew4x3ia4e3ol4w3ri3ue2ept3rm4t2fer3ix3os3ra2gan3le3ot2ion2ked4r3le2lay3et2ned4r3it2or
+b2put2run2set2tel4r3il4s3ra4o2ula3re4n3st2var2wit1odic4d4n2nic2tas1ppon1rade3te2ids3ng2ked2oko3ne4s4y1sbas2hes2led4s4t2n
+ae2sei3ue2tle1tchy2ems2her1vied4s2ory1xias2ora2tle1zard4s2zat0jaaps2bot2cal3ks4y2ded4s2fas3fa2gas3er3gs4y3ir3ra2ils2kes4
+y2lap3op2mbe4o4s4u3es3my3on2nes3ns4y3ty2pan3ed4r4s2rks3ls3ps3ta3ul2sey3pe4s2tos2uks3nt3ps2vas3el2wan3ed2xie2zzy1eans3ts2
+bel2dis2els4y3ps3rs2fes3fs2had3us2lab3lo4s4y2mbe3my2nny2rid3ks4y3ry2sse3ts3us2tes3on3ty2une2wed4l3ie1hala1iaos2bba4s3ed4
+r4s2ffs4y2ggy3ot2had2lls3ts2mmy3py2ngo3ks3ne4i4s2rds3ga3re2ved4r4s4y1nana1obed4s2cko4s2del2eys2hns2ins4t3st2ked4r4s4y3ol
+2led4s3ls4y3ts4y2mon4s2nes3gs3ty2oks2ram3um2tas3ty3un2ual3gs3ks3le3rs3st2war3ed3ls4y2yed1ubas3es2cos2das3ge3os2gal3um2ic
+e4y2jus2ked4s3us2lep2mar3bo4y3ps4y2nco3ks4y3ta4o2pes3on2ral4t3el3or2sts2tes3ty2ves3ie0kaama2bab4r3ob2cha3ks2des3is2fir2g
+os3us2hal2iak3ds3es3fs3ka4s3ls3ms3ng4s2kas3is2lam3es3if4s3pa2mas3es3ik4s3me2nae4s3dy3eh4s3ga4s3ji3ts3zu2ons2pas3hs3ok3pa
+3ut2ras4t3ks3ma3ns3oo4s3ri3st4y3ts3zy2sha3me2tal4s3is3ti2ugh3ri4u4y2val4s2was4u3ed2yak3le3os2zis3oo1bars1ebab4r3ob2cks2d
+ge4y2ech3fs3ks3ls3ma3no4s3ps3ts3ve2fir2hua2irs2lep3im3ls4y3ps4y3ts4y2mbo4s3ps4t4y2naf3ch3do3os3te4s2pis2rbs3el3fs3ky3ma3
+ne4s3os3ry3ve2sar3ts2tas3ch3es3ol2vel3il2xes2yed1hadi3fs3ki3ns3ph3ts3ya3zi2eda3th4s2oja3rs3um2uds1iaat3ng2bbe4i3ei4s3la2
+cks4y2ddo4y3el3ge2efs3rs3ve4s2ght2koi2ley3im3ls3ns3os3ps3ts4y2mbo2nas3da4s4y3es3gs3in3ks3os2ore3sk2pes3pa4s2rby3ks3ns3ri
+2san3sy3ts2ted4r4s3he4s3ty3ul2vas2wis1lang3ps2ett2ick3eg3ks2ong3of2uge3tz1nack3gs3ps3rl4s3ur3ve3we2ead3ed4l4s3ll4t2ife3s
+h3ts3ve2obs3ck3ll3ps3sp3ts3ut3we4n4s2ubs3rl4r4s3ts1oala3ns3ps2ban3os2els2ffs3ta2gal2has3en3ls2ine2jis2kas3er3ra3um2las3o
+s2mbu2nbu3do3ks2oks4y3ri2pek3hs3je3pa2rai4s4t3es3ma3os3un4s2ses2tch3os4w2ura1raal3bs3ft3it3ng4s4z3ut2eep3ng3we2ill2ona4e
+3on2ubi3nk1sars1udos3us3zu2fis2gel2ias2kri3us2lak4n4s3fi2mys2ris3re3ta3us2sso2tas3ch3is3us2zus1vass2ell1wela1yack3ks3ng3
+rs3ts2bos2dst2les3ie4n4x3oe2nde4s2pes2rie2tes3he0laari2bda3el3is3or3ra2ced4r4s4t4y3ks2ded4n4r4s3le2ers3vo2gan3er2har2ich
+4s3ds3gh3ka4s3rd4s4y3th4y2ked4r4s3hs3in3sa2ldy3ls2mas3bs4y3ed4r4s3ia3my3ps2nai4s3ce4h3de4s3es3ks4y3ts2pel3in4s3je3se2rch
+3ds4y3ee4s3ge4o3is3ks4y3ns3um3va2sed4r4s3si4o4u3ts2tah3ch3ed4n4r4x3he4i4s4y3ke3te2uan3ch3ds3fs3gh3nd3ra2vas3ed4r4s3ra3vy
+2wed4r3in3ks3ns4y2xer4s3ly2yed4r3in3up2zar3ed4s3os3zi4o1each3ds4y3fs4y3ks4y3ms3ns4t4y3ps4t3re4n4s4y3se4h4t3ts3ve4y3ze2be
+n2ccy2dge4y3um2ear3ch3ks3ps3rs4y3se3ts3ze2fte4s4y2gal3er4s3ge4y3it2hrs3ua2irs3sh2man3ed4l4s3ma3on3ur2nds3es3gs3is3os3se3
+ti4o2one2per3id3ra3ta2red4s3ps2sbo3es3ts2tch3he3up2uch4o3ds3gh2vee4l4r4s3in4s2wis2xes3is2zes3za4y1iana4e4g3rd4s4t2bel4r3
+ra4i2chi4t3it3ks2dar3os2efs3ge3ns3rs3us3ve2fer4s3ts2gan3er3ge3ht3ne2ked4n4r4s3in2lac3ls3os3ts2man4s4x3ba4i4o4s4y3ed4n4s4
+y3it3ma3ns3os3pa4s2nac3ch3ds4y3ed4n4r4s4y3ga4o4s4y3in3ks4y3ns4y3os3ts4y3um4x2ons2pas3id4n3os3py2ras3ks3ot2sks3le3ps3ts2t
+ai4s3ed4r4s3he4o4s3re2ved4n4r4s3id3or3re1lama3no1oach3ds3fs3ms4y3ns3st3th3ve2bar3by3ed4s3os3us2cal3hs3ks3os3um4s2den4s3g
+e2ess2fts4y2gan3es3gy3ia4c4e4n3oi4n4s2han2ids3ns3pe3rs2kes2lls4y3og2mas3ed4s2ner3ga4e4s2oby3ed4y3fa4s3ie3ks3ms3ns4y3ps4y
+3rd3se3ts2ped4r4s3py2ral4n3ds4y3el4s3ic4s3ry2sed4l4n4r4s3sy2tah4s3es3ic3os3te4o3us2ued3gh3ie4s3ma3nd4s3pe4s3re4s4y3se4y3
+ts2vat3ed4r4s4y2wan3ed4r4s3ly3nd4e4s3ps3ry3se3ts2xed4s2yal2zen1uach3us2bed4s3ra2ces3id3ks4y3re2des3ic3os2ffa4s2ged4r4s2l
+ls3us2mas3en3me4y3ps4y2nar4s3ch3es4t3ge4i4s3ks3ts2pin3us2rch3ed4r4s4x3gi4y3id3ks3ry3ve2ser3hy3ks3ts4y3us2tea4d4r4s2vvy2x
+es1weis1yams3rd4t3se2cea4e3ra2ing2mes3ph2nch3es2res3ic2sed4s3in4s3ol3sa2ted4s3he3ic3ta0maaed3re4s2bes2caw3ed4r4s3he4i4o4
+s3ks3le3on3ro2dam3ge3id3ly3re2erl2fia4c2ges3gs3ic3ma3ot3us2hoe3ua3wa2ids3ko4s3le4l4s3ms3ns3re4s3se4t3ze2jor2kar3er4s3is3
+os2lam4r4s4x3es3ic4k4s3ls3ms4y3ts4y3va3wa2mas3ba4o3ee4y3ie3ma4y2nas4t3di3ed4h4s4t3ga4e4o4s4y3ia4c4s3ky3ly3na3or4s3se3ta4
+o4y3ul4s2pau3le2qui2rae4h4s3ch4s3dy3es3ge4s3ia4d3ka4s3le4s4y3ms3on4r3ri4y3se4h3ts3vy2sas3ed4r4s3hy3ks3on3sa4e4y3ts4y3us2
+tai3ch3ed4r4s4y3hs3in3lo3te4s3za4o2uby3ds3ls3nd3ri3ts3ve2ven3ie4n4s2wed3ks4y3rs2xed4s3im4s2yan4s3be3ed3or4s3st2zed4r4s4y
+3ut1bira1eads3ls4y3ne4s4t4y3re3se3th4s4y2bos2cca3ks2dal3ia4c4i3le2eds3rs3ts2ffs2ins4t4y3th2kka2las3ba3ds3ee3ic4k3ls3on3t
+s4y2mes3os2nad3ds3ed4s3ge4s3sa4e4h3ta4o3us2ous3ws2rch4s4y3de3ed4l4r4s3ge3il4s4t3ks3le4s3ry3se2sal4s3el4s3hy3ic3ne3on3sy3
+to2tal3ed4r4s3ho4s3ic4f4s3ol3re4o2use2ved4s2wed3ls2ynt2zes3ze4o1horr1iaou4w3sm3ul2cas3he4t3ks4y3os3ra4o2ddy3ge4y3is3st2e
+ns3ve2ffs4y3ty2ggs3ht2has3is2ked4s3ra2lch3ds3er4s3ia3ko4s4y3le4s3or4s3pa3ts4y4z2med4o4r4s3ic3sy2nae4r4s3ce4y3ds3ed4r4s3g
+e4s4y3im4s3ke4s3ny3or4s3ts4y3us2red4s4x3in3ks4y3ly3os3th3vs3za2sch3do3er4s3go3os3sa4y3ts4y2tch3er4s3is3re3ts2xed4n4r4s3t
+e3up2zen3zy1neme1oans3ts2bby3es4y3ie3le2cha4s4y3ks2dal3el4m4r4s3ge3ii3us2ers2ggy3ul2hel3rs3ua4r2ils3ra4e3st3ts2jos2kes3i
+s3os2lal4r4s3ds4y3es3la4s4y3to4s2mes3ma4y3us2nad4l4s3de4o3er4y3go4s3ie3ks3os3te4h4y2obs3ch3ds4y3ed3ks3la4i4s4y3ng4s4y3ps
+3rs4y3se3ts3ve2ped4r4s4y3py3sy3us2rae4l4s4t4y3el4s3ia3ne4s3on3ph3ra4o3se3ts2sed4s4y3ks3so4y3te4s2ted4l4n4s4t4y3hs4y3if4s
+3or3te4o4s4y3us3za2uch3es3ld4s4t3nd4t3ps3rn3se4t4y3th2ved4r4s3ie2was3ed4r3ra2xas3ie2yas3le4s2zed4s3os1pret1ucho3ic4d4n3k
+s4y3or3ro3us2ddy3ge3ir3ra2ffs3ti2gga4s4y2hly2ids3ls3rs3st2jik2lch4t3ed4s4y3ga3la4s3se4h2mms4y3ps3sy3us2nch3ga4e4o4s3is3t
+s4u2ons2ral4s3ed4s4x3id3ks4y3ls4y3ra4e4i4s4y3ti3va2sar3ca3ed4r4s4t3ha4y3ic4t3ks4y3os3se4y3th4s4y2tch3ed4r4s3is3on3ts2xed
+4s2zzy1vule1yall2lar2nah4s2oid3ma3pe4s4y2rrh2sid2thi4s4y2xos1zees0naams3ns2bes3is3ks3la3ob2che4o3re2das3ir2eve4i2ffs2gas
+3gy3or2hal2iad3fs3ks3ls3ra4u3ve2ked4r3fa2las3ed3la2med4r4s3ma3us2nas3ce4y3du3na4y3ua2pas3ed4s3oo3pa4e4y2ras3co4s3ds3es3i
+c4s3ks4y3re2sal3hi3ty2tal3ch3es3is3ty2uch3nt2val4r3el4s4w3vy2wab2zes3ir4s1eafe3ls3ps3rs3th4s2bek4l2cks2ddy2eds4y3ld4e3mb
+4s3ps3se3ze2gus2ifs3gh3st3ve2lis3ly2mas3ns3pt2nes2ons2per3it2ral3ds4y3ka4s3ol3ts4z3ve4y2sts2tes3op3ts4y2uks3me4s2vel4r4s
+3us2wed4l4r3ie3ly3sy3ts2xts3us1gaio3na3ti2oma2wee1icad3er3he4t3ks3ol2dal3ed4s3or3us2ece3fs3ve2fes3fs4y3ty2ger3hs4t2hil2k
+ab4h4u2lls2mbi4s3ps2nes3ja3ny3on3th2pas3py2qab2rls4y2sei3se3us2ter4s3id3on3re4o4y3ty2val2xed4r4s3ie2zam1kosi1oahs2bby3le
+4y2cks2dal3dy3es3us2els2ggs2how2ils4y3nt3rs3se4y2les3ls3os2mad4s3en4s3ic3oi4s2nas3ce3es4t3gs3is3ny3yl2obs3it3ks4y3ns3ps3
+se2pal2ria4s3ks3ma4s3th2sed4r4s4y2tal3ch3ed4r4s3um2uld4e4s3ns4y3ps2vae4s3el3um2way3ed3ls3ts4y2xal3es2yau3ed4s1ubby3ia2ch
+a2ddy3er3ge3zh2ffs2gae2ked4s2lla4s2mbs3en2nny2rds4y3ls3rs3se2tso4y3ty1yaff3la2ing2lon2mph2ssa0oaked4n4r3um2red2ses3is3ts
+2ten4r3hs2ves1bang2eah3li3se3ys2ias3ed3it3ts2jet2oes3le4i4s1ccam3ur2ean2her4s3re4y2ker2rea2tad4l4n4s3et3yl2uli1dahs3ls2d
+er3ly2eon3um2ism4t3um2ors3ur2yle4s1fays2fal3ed4r3ie2lag2ten4r1gams2eed4s2gin2ham2ive2led4r4s2mic2res1hias3ng2mic2one1idi
+a2led4r2nks3ts1jime1kapi3ys2ehs2ras2tas1lden4r3ie2eic4n3nt3os3um2ios3ve2las4v3er3ie2ogy2pae3es1masa2ber3re3us2ega3ns3rs2
+its2lah2ovs2rah1ncer4s4t3us2ely3rs4y2ion3um2kus2lay2ned2set2tic1obit2hed2mph2nts2ped2rie2ses2tid2zed4s1pahs3ls2ens3pe3ra
+2ine4g3um2pos2sin2ted4r3ic1rach4y3ls3ng4t3te2bed3it2cas3in2der3os2ead2fes2gan3ia4c3ue2ibi3el3xa2les3on4p2mer2nis2pin2ris
+2tho2val2zos1scar2hac2ier2mic3ol2sia2tia1taku3ry2her2tar3er3os1ubit2cht2ens2ght2ija2lks2mas2nce3dy2pas3ed3he4s2rie2sel3t
+s2tby3do3ed4r3go3re4o2zel3os1vals3ry3te2els3ns3rs4t2ine3st2oid3li4o2ule1wche2ing2led4r4t2ned4r2res3ie2sen1xbow2ers3ye2id
+e4s3es3me4s2lip2ter1yers1zeki2one2zie0paals3ns2cas3ed4r4s4y3ha3ks3os3ta4s2ddy3is3le3ma3re4i2ean3do3on2gan3ed4r4s3le3od3r
+i2iks3ls3ns4t3re4s3sa4e2kka2las4y3ea4d4r4s4t3ki3la4s4y3ms4y3pi4s3sy2mpa2nax3ce3da4s4y3ed4l4s3ga4s3ic4m3ko3ne3sy3to4s2oli
+4o2pal4s4w3er4s3pi4y2rae4s3ch3di4s4y3ed4o4r4s4u4v3ge4o3is3ka4i4s4y3le4y3ol3ps3ra4s4y3se3ti4s4y3ve4o2seo4s3ha4m3py3se3ta4
+e4s4y2tch3ed4n4r4s3hs3in4o3ka3ly3sy3te4y3us2uas3ls3se2van3ed4n4r4s3id4n4s2was4w3ed4r3ks4y3ls3ns2xes2yed4e4r3or3sd1eace4h
+3ge4s3ks4y3ls3ns3re4l4s4t3se3ts4y3vy3ze2bas2can3hs3ke4s4y2dal3es3ro2ece3ks3ls3ns3oy3pe4s3rs4y3ve2ggy3hs2ins3se3ze2kan3es
+3in3oe2las3es3fs3ls3ma3on3ta4s2nal3ce3ds4u3ed4s3go3ie3ks3na4e4i4y3ts2ons4y2pla3os3py2rai3ce4h3du4y3ea4s3il4s3ks4y3ms3ns3
+ps3ry3se4t3ts3ve4s4y2sky3os3to4s4y2tal4r3er3it3re4i3ti4o4y2wee3it2yse1hage3ng3re4m3se2eer3ne3on3se2ial2lox2oca3ne4o4s4y3
+to4s2pht2uts2yla4e1iani4o4s2bal2cal4s3cy3ks4y3ot3ra3ul2ece3nd3rs4t3ta4s4y3zo2ggy3ht3my2ing2kas4u3ed4r4s4y3is3ul2laf4o4r4
+u4w3ch3ea4d4i4r4s3is3ls3ot4w3um4s2mas3ps2nas3ch3ed4s4y3go4s3ko4s4y3na4y3on4t3ta4o4s3up2ons4y3us3ye4s2pal4s3ed4r4s4t3is4t
+3py3ul2que2rai3ls3ns3og2sco3es3ky3os3te2tas3ch3hs4y3on3ta2ums2vot2xel4s3ie2zed4s3za1laas3ce4k3ge3id4n4t3ne4k4s4t3ps3sh4m
+4t3te4s4y3ya4s3za2ead4s4t3be4s3na3on3sh3ws2ica3ed4r4s3ms3ng4k2oat3ds3ng4k3ok3ps3ts4z3uk3ws3ys2uck3es3ff3gs3mb4e4p4s4y3nk
+3sh2yer1oach3ka4e2boy2cks4y2dal3dy3ex3ge4y3ia2ems3ps3sy3ts2gey3ge3os2ilu3nd4t3se2kal3ed4r4s4y3ie2lar3ed4r4s4y3io4s3je3ka
+4s3ls4y3os3ts3yp4s2mbe3es3my3os3ps2nce4y3ds3es4y3ga4o4s4y3ks3ts4y3zu2och3ds3hs3ja3ka4s3ls3ns3ps3ri4t3ts3ve4y2pes3pa4y3sy
+2rae4l3ch3ed4r4s3ge4y3ks4y3ta4s4y2sed4r4s4y3ho3it3se3ts2tae3ch3ed4s3in3oo3sy3to4s4y2uch3ff4s3ke4s3le4p4t3nd3pe4t3rs3ts4y
+2wan3er3in3nd4s4y3re2xed4s2ynt3ou3se2zzy1raam3ds3hu3ms3na4g4k3os3se3te4s4t4y3us3wn3ys2edy3ed4n4s3if3ms4y3nt3on4p3ps3sa4e
+4s4t3ve3xy3ys2ial3ce4y3de3ed4f4r4s3gs3ll3ma4e4i4o4p4s4y3nk4t3on4r3se4m4s3vy3ze2oas3be4s3ds3em3fs3gs3in3ke3le4l3mo4s3ne4g
+4k3of3ps3re3se4o4s4t4y3to3ud4l3ve3wl4s3xy3yn2ude3ne4t3ta2yer3se1salm2eud2haw2ion2oae4i4s3ra2ych3op1ubco3ic4s2can3er4s3ka
+4s2ddy3ge4y3ic3or3sy3us2ers2ffs4y2ggy3il2has2jah4s2kas3ed4r4s4y3ka3us2lao4s3ed4r4s3ik4s3ka4s3li4s3mo3ps4y3se3us2mas3ie3p
+s2nas3ce4h3ga4s3ji3ka4s4y3ny3to4s4y2pae4l4s3il3py3us2rda3ed4e4r4s3ge3in4s3ls3py3rs3se4y3ty2ses3hy3le2tid3on3ti4o4s4y2zel
+1yats2ets2gal3my2ins2lon2ned4s2oid3ts2ral4n3es4x3ic3os2xed4s3ie4s1zazz0qadis2ids2nat1ibla1ophs2rma1uack3ds3ff3gs3il4r4s3
+ke4y3le4m3nt3re4k4t3sh4i4s3te4s3yd4s2bit2ean3en4r3ll3me3na3rn4y3st3ue3yn4s2ich4k3ds3et3ff3ll4t3na4e4o4s4t3po4s4u3re4k4t3
+st3te4s2oad3ds3if4n4t3ll3nk3ps3ta4e4h2rsh2yte0rabat3bi3ic4d4s2ced4r4s3he3ks3on2dar3ge3ii4o4x3on2ffs3ts2gas3de3ed4e4r4s3g
+a4s4y3is3us2hed3ui2ias3ds3ks3le4s3ne4s4y3rd3se3ta4s2jah4s3es2ked4e4r4s3ia4s3us2les3ly3ph2mal3ee4n4t3ie4n4s3my3ps3us2nas3
+ce4h3ds4y3ee3ga4e4i4y3id4s3ke4s3ts2phe3id3pe2red4e4r4s3ks2sed4r4s3ps4y3se3ta2tal4n4s3ch3ed4l4r4s3ha4e4s3io3oo4s3ty3us2un
+s3po2ved4l4n4r4s3in2wer3in3ly3ns2xed4s2yah4s3ed3le3ne3on2zed4e4r4s3oo4r1each4t3dd4s4y3ks3lm4o4s3me4s4y3ns3ps3rm4s3st3ta4
+e3ve2bar3be3ec4l3id4t3op3us4t4y2cal4p3ce4o4y3it3ks3on3ta4i4o3ur4t2dan3ds4y3ed4s3ia4d4p3ly3on4s4x3ry3ub4x3ye2ech3de4s4y3f
+s4y3ks4y3ls3ns3st3ve2fed4l4r3fo3it4x3ly3ry2gal4r3es3go3ie3ma3na3os3ur2hab3em2ifs4y3gn3ki4s3nk4s3rd3st3ve2jig3on2ked4s4y2
+lax4y3et3ic4e4t2man4p3en4t4x3it4x2nal4y3ds3ew4y3ga3ig4n3ne3te4s2oil2pay3eg4l3in3la4y3os4t3ps3ro2ran3ig3un2sat4w4y3ee4s4t
+4w3id4n4t3od4w3to4s4y2tag4x3ch3em3ia4e3ro4y2use2vel4t3ie3ue2wan4x3ed4t3in3on3th2xes1heas3me3um2ies3me3ne4o2ody3mb3ne2umb
+2yme3ne3ta1iads3ls3nt3ta2bas3by3es2ced4r4s4y3ht3in3ks2der4s3ge4y2els3ms3ve2fer3fs3le3te4s4y2ggs3ht3id3ol4r2led4s4y3le4s2
+mae3ed4r4s3us2nds4y3es3gs3ks3se2oja3ts2ped4n4r4s3ps2sen4r4s3hi3ks4y3ps3us2tes3ts3zy2val4s3ed4l4n4r4s4t2yal2zas1oach3ds3m
+s3ns3rs4y3st3te2bed4s3in3le3ot2cks4y2ded4o4s2ger3ue4y2ils4y3ns3st2jak3is2ked4r4s2lag3es3fs3ls2mal4n3eo3ps2nde4o3eo4s3in3
+ne3te4s2ods3fs4y3ks4y3ms4y3ns3ps4y3sa4e4t3ts4y2ped4r4s4y2que2ral3es3ic4d4e3ts4y2sed4s4t3hi3in4t3ti4s2tal4n4s3ch3ed4s3is3
+ls3on4r4s3te2uen4s3ge4h3le4s3ms3nd3ps4y3se4t3te4h4s2ved4n4r4s2wan3dy3ed4l4n4r3me3nd3th4s2yal3ne3st2zet3it1uana2bai3by3el
+4s3in3le3us2che3ks2das3ds4y3er4s3ie2eda3rs2ffe4s2gae4l3by3gy2ing4s2khs2led4r4s2mal3ba4o3en4s3ly3my3or3po4s4y2nch3ds3ed4s
+3gs3ic3ny3ts4y2pee3ia2ral3ps3us2sas3es3hy3ks3ma3se3ts4y2ths3in3ty1yals2bat2ked4s2mme2nds2ots2per0saags2bal3ed4r4s3ha3in4
+r3le3ot3ra4e2cks3ra2ddo3es3he4u3is3ly3os3za2fed4r4s2gas3er4s3gy3os3um2heb3ib2ice4k4s3ds3ga3ls3ms3ne4s4t3rs3st3th2jou2kai
+3er4s3ia4s2lad4l3ep4s4t3ic4x3le4y3mi3ol4n4p3pa4s3sa4e3to4s4y3ue3ve4o2man4s3ba4o3ek4l4n4s4y3fu3my3pi4s2nds4y3ed4r4s3ga4h4
+o4s3ko3sa3to4s2ola2pan3id3or3py2ran3ds3ed4e3ge4o3in4s3ks4y3od4s3us2ser3in3se4y2tai4y3ed4m4s3in4s3yr2uba3ce4h4y3gh3ls4t3n
+a4t3ry3te4s2ved4r4s4y3in3or4y3vy2wah3ed4r2xes2yed4r3id3ne3on3st2zes1cabs3ds3ff3gs3il3la4d4e4l4p4y3mp4s3nd4s4t3pa4e4i3re4
+f4p4s4t4y3th4s4t3ud4p4r3ws2eat3na4d4e4t2hav3mo3ul3wa2ion2lim2ody3ff3gs3ld3ne3og4p4t3pa4e4s3re4n3ts3ug4p4r4t3wl4p4s2rab4e
+4g4m4n4p4t4w4y3ee4w3im4p3od4g4w3ub4m2uba3di4o4s3ff4t3gs3lk4l4p4s3ms3ps3rf4s3se3ta4e4s3zz2yes1dayn2ein1eals3me4s4y3ns3re4
+s3se3ts3ze2bum2cco3hs3ts2dan3er4s3ge4y3um2eds4y3ks3ld4s4y3ms3ps4y3rs2fer2gar3ni4o3ol4s3ue2hri2ifs3ls3ne3rs3se4m3ty3ze2ko
+s3ts2lah3es3fs3la4e4s3va2mee4s3ie4s2nas3ds3es3gi3na3or3sa4e4i3te4i4s3vy3za2pad4l3ia4c3oy3ta4s2rac4i4l3ed4r4s3fs3ge3ic4f4
+n3ks3on4w3ra4e4s4y3um3ve4o2sey3sa2tae4l3on3ts3up2ven4r2wan4r3ed4l4n4r3in2xed4r4s3to4s2yen1hack3de4s4y3ft3gs3hs3ke4o4t4y3
+le4l4m4t4y3ma4e4s3nd4k4s3pe4s3rd4e4k4n4p4t3sh3ul3ve3wl4m4n4s3ya4s2chi2eaf4l4r4s3ds3el4n4p4r4t3ik3lf4l3nd4t3ol3rd4e3ts3va
+3wn4s2iai3ed4l4r4s3ft3ll4y3ms3ne4s4y3ps3re4k4r4s4t3sh4o4t3ur3va4e4s2lep3ub2mek2oal4t3ck3ed4r4s3gi4s3ji3la3ne3ok4l4n4s4t3
+pe4s3re4l4n4t3te4s4t3ut3ve3wd4n4s4y3yu2red4w3is3ow3ub4g2tik3um4p2uck3le4n4s3ns4t3ra3sh3te4s2was2yer3ly1ials2bbs3yl2ces3h
+t3ko4s2das3ed4r4s3ha4e3le2ege3ld3ns4t3th3ur3ve2fts2ghs4t3il3la3ma3na4s2jos2kas3er4s2lds3ed4n4r4s4x3ks4y3ls4y3os3ts4y3va2
+mar4s3ba3is3ps3ul2nce3ds3ed4s4w3ge4s3hs3ks4y3us2ped4s3py2red4e4n4s3ih4s3oc3ra3up2sal3es3sy3ts2tar3ed4s3he3ka3up4s2ver2xe
+r4s3mo3te4h4y2zar3ed4l4r4s1kags3il3ld3rt3te4s4t3ws2ean4r3ed4f4n4r4s3gg4s3in3lf4l4m4p3ne4s3os3ps3rs3ts3ws2ids3ed4r4s4y3ff
+3ll3mo4p4s3nk4s4t3os3ps3rl4r4t3te4s3ve4y2lim2oal3ff3ls3ol3rt3sh2ran3ik2uas3gs3lk4l3nk2yed4r4y3fs3re4s3te1labs3ck3de3es3g
+s3id4n3ke3ms3ne4g4k4t3ps3rt3sh3te4s4y3ve3ws3ys2ebs3ds3ek4p4r4t3pt3ws3ys2ice4k3de3er3ly3me4s4y3ng4k3pe4s4t3sh3ts3ve2oan3b
+s3es3gs3id3jd3om4p4t3pe4s4y3rm3sh3th4s3ve3ws3yd2ubb4s3ed4s3ff3gs3it3mp4s3ng4k3rb4p4s3se4h2yer3ly3pe1maak3ck3ik3ll4m4t3rm
+4t3sh3ze2ear3ek4s3ik3ke3ll4t3rk3ws2ile3rk4r4s3te4h4s2ock3gs3ke4o4y3lt3or4t3re3te3ut3wt2ugs3rs3sh3ts1nabs3ck3fu3gs3il3ke4
+y3ps3re4f4k4l4s4y3sh3th3ws2ead4k4p3bs3ck3ds3ed4r4s3ll2ibs3ck3de3es3ff4t3gs3pe4s4y3rt3ts2obs3ds3ek4p3gs3ke3od4k4l4p4t3re4
+t3ts3ut3wk4s4y2ubs3ck3ff3gs3sh2yes1oaks3ps4y3re4s3ve2bas3er2cas3ko4s3le2das3dy3ic3om2far4s3ta4s4y2ger3gy2hur2ils4y2jas2k
+ah3en4s3ol2lah4n4r4s3de4i4o4s3ed4i4r4s3id3on4s3um4s3ve2man4s2nar3ce3de3es3gs3ic3ly3ne4y3se4y2oey3ks3le4s3ms3ps3te4h4s4y2
+phs4y3or3py3ra2ral4s3bo4s3da4o4s3ed4e4l4r4s4x3go3ns3ra4y3ta4s3us2ths3ol2uce4t3gh3ks3ls3ms3nd3ps4y3rs3se3th4s2war3ce3ed4r
+3ff4s3le4s3ms3nd4e3ps3se3th2yas3le3uz2zin1pace4y3de4o3ed4r4s3gs3hi3il4n4t3ke3ld4e4l4t3ms3ne4g4k4s3rd4e4k4s4t3sm3te4s3ul3
+wl4n4s3yd4s2eak4l4n4r4t3ck4s3ed4l4r3il4r3ks3ld4k4l4t3nd4t3os3rm3ts3ug3ws4y2ial3ca4e4k4s4y3de3ed4l4r4s3ff4s3ke4s4y3le4l4t
+3ms3na4e4k4s4y3re4t4y3te4s4z3vs2lat4y3it3og2ode4s3il3ke3of4k4l4m4n4r4t3re4k4t3sh3ts3ut2rad4g4t4y3ed4e4w3ig4t3od4g3ue4g2u
+ds3ed4r4s3gs3le3me4y3rn4s4t3ta2yal3re1quab4d4t4w3eg3ib4d4t4z1tabs3ck3de3ff3ge4s4y3id4g4n4r3ke3le4k4l3mp3nd4e4g4k3ph4s3re
+4k4n4r4s4t3sh3te4s3un3ve3ws3ys2ead4k4l4m4n4r3dd4e4s3ed4k4l4m4n4p4r3il4n3la4e4l3me4s3nd4o4s4t3ps4t3re4n3ts3ws4y2ich4k3ed4
+s3ff3lb4e4l4t3me4s4y3ng4k4t3pa4e3re4k4p4s3ve4y2oae4i4s4t3bs3ck3ep3gy3ic4t3ke3le4n3ma4p3nd4e4g4k4n4y3od4k4l4p4r3pe4s4t3re
+4k4m4y3ss3ts4t3un4p4r4t3ve3wn4p4s2rad4e4g4k4p4w4y3ep4w3ia4g4m4p3op4w4y3um4t2ubs3ck3de4s4y3ff3ll4m3mm4p4s3ng4k4s4t3pa4e3r
+e4t2yed4s3le4i4o3me4y3re3te1uave2bah4s3by3er3ha2cci3re2dds3or3sy2ede3nt3rs3ts4y2gan4r3hs3os2hur2ids3ng4t3te4s2jee2khs3uk
+2lci3fa4o3ks4y3ly3ph3us2mac3ma3os3ph4s2nis3ks3na4s4y3up2per4s3ra2rah4l4s4t3ds3ed4r4s3fs4y3ge4y3ly3ra2ses3hi3us2tor3ra3ta
+1wabs3ck3ds3ge4s3il4n3le4y3mi4p4y3ng4k4s3ps4t3rd4e4f4m4t3sh3th4s3yl4s2eal4r4t3de3ed4l4p4r4s4t3ir3ll4t3pt3rf3ys2ies3ft3gs
+3ll3ms3ne4g4k3pe3re4l3sh4s3th4s3ve3zz2obs3ln3on4p3ps4t3rd4e4n3ts3un2ung1ybbe3il3oe4w2cee4s2ens2ker4s2lis3ph3va2mar2nch4s
+3ds3ed4s3od3th2ped4s3hs2rah3en3up2sop2the2ver0taals3ta2bby3er4s3id3la4e3oo4r3un4s2can3es4t3he4o4s3it3ks4y3os3ts2els2ffy3
+ia2ggy3ma2has3rs2iga4s3ko3ls3ns4t3ra3sh3ts2jes2kas3en4r4s3hi3in4s2lak4q4r4s3cs4y3ea4r4s3ks4y3ls4y3ma3on3pa3uk4s2mal3ed4r
+4s3in4s3my3ps2nas3ga4i4o4s4y3hs3ka4s4y3na3sy3ti4o2pas3ed4n4r4s4t3ir4s3pa3us2ras3do4y3ed4s3ga4e3ns3oc4k4s4t3ps3re4y3si3ts
+4y2sar3er3ks3se3te4y2tar3er4s3hs3ie3ou3ts4y3us2ube3ld3nt3on3pe3ts2vah4s3er2wai4s3ed4r3ie3ny3se3ts2xed4r4s3is3ol4n4r3us2y
+ra2zza4e1each3de4s3ed3ks3ls3ms3rs4y3se3ts3ze2chs4y3ta2ddy2els3ms3nd4e4s4y3rs3th2ffs2ggs3ua4s2hrs2iid3ls3nd4s2lae3co3es4x
+3ia4c3ls4y3oi4s2med4s3pi4o4s4t3se2nch3ds4u3es4t3ge3ia3ne4o4y3on4r3se3th4s4y3ue2pal4s3ee3id3oy2rai4s3ce3ek4s3fe4s3ga3ms3n
+e4s3ra4y3se3ts2sla3ta4e4s4y2tes3hs3ra4i2uch3gh2wed4l3it2xas3es3ts1hack3gi3im3le4i3na4e4g4k4s3rm4s3ws4y2ebe3ca3ed4k4s3ft3
+gn3ic4n4r3lf3ma4e3ns3ow3re4m3se4p3ta4e3ws4y2ick3ef3gh4s3lk4l3ne4g4k4s3ol3rd4l2oft3le4i3ng3rn4o4p3se3us3wl2rae4w3ee4w3id4
+p3ob4e4w3um2uds3gs3ja3mb4p3nk3rl3ya2yme4i4y1ians3ra4s2bia2cal3ca3ed4s3hy3ks4y2dal3dy3ed4s2ers2ffs3ts2ger4s3ht3on2kas3es3
+is3ka2lak3de3ed4r4s3ls4y3th4s2mbo3ed4r4s3id3on3ps2nas3ct3ds3ea4d4s3ge4s3ks3ny3ts4y2pis3py3sy2red4s3ls3os3rs2tan3ch3er3he
+3is3le3re3up2yin2zzy1oads4y3st3ze2cks4y3os2day3de4y2eas2ffs4y3ts3us2gae4s3ed4s3ue2ile4s3ng3se3ts2kay3ed4n4r4s3os2lan4r4s
+3ed4s3ls4y3ts3us3yl2man3bs3es3ia3my3os2nal3di4o3ed4r4s4y3ga4s3ic3ka4s3ne3us2ols3ms3ns3th4s2paz3ed4e4k4r4s3he4i4s3ic4s3oi
+4s3py2que2rah4n4s3ch4s3es3ic4i3os4t3rs3se4i4k4o3ta4e4s3us2sas3ed4s3hy3sy2tal3ed4m4r4s3ty2uch3gh3ks3ns3rs3se4y3ts3ze4y2we
+d4l4r3ie3ns4y3se4y3ts3ze4y2xic4n2yed4r3on4s2zed4s3ie1rabs3ce4k4t3de4s3gi3ik4l4n4t3mp4s3nk4q4s4t3pe4s4t3sh4s3ts4t3ve3wl3y
+s2ead4t3ck3ed4n4s3fa3if3ks3ma3nd3ss4t3ts3ws3ys2iac4d4l3be3ce4k3de3ed4r4s3ff3go4s3ke3ld4l3ms3ne4s3ol4r4s3pe4s4y3st3te2oad
+4k4t3ck3de4s3gs3is3ke3ll3mp3na4c4e4k4s3op4z3pe3th4s3ut3ve3ws3ys2uce4k3ed4r4s3go4s3ll4y3mp3nk3ss4t3th2yer3ke3ma3ps3st1sad
+e4i3rs2ked2uba1uans3rt3th2bae4l4r4s3by3ed4r4s2cks2fas3fe4s3ts4y2gra2ina3sm2ktu2les3ip3le3pa2mid3my3or3ps4y2nas3ds3ed4r4s
+3gs3ic3ny2pek3ik3le2que2rbo3ds3fs4y3ks3me4s3ns3ps2sks4y2tee3or3ti4y3us2xes2yer1waes3in3ls3ng4k3ys2eak3ed4l4n4r4t3rk4p2ic
+e3er3gs3ll4t3ne4s4y3re4l4p3st3te4s3xt2oer2yer1yees3rs2ing3yn2kes2ler2mps2nde3ed4s2pal3ed4s4y3ic3os3ps3to2ran3ed4s3os2the
+1zars0udals2der2ons1gali2ged1hlan2uru1kase1lama3ns2cer2ema2min2nad4e4r4s2pan2tra2vas2yie2zie1mami2bel4r3le3os3ra4e2iac4k
+4q2mah4s3ed2ped3ie3ty2rah4s1nais3pt3rm4y3us2bag4n4r3ed3id3ox2cap3es3ia3le3os4y3us4t2dam3ee4r3id3ue4g2eth2fed3it4x2gag3et
+3od4t3um2hat3ip2ify3on3te4s4y2jam2ked4t3id2law4y3ed4t3id4t2man3et4w3ix2pay3eg4n3in2red3id4g4p2say3et4w4x3od2tax3ie4l4n2w
+ed4t3it3on2zip1pbow3ye2dos3ry2end2jet2lay3ed3it2ped4r2ran3un2see4t4y2tak3er3ie1raei3li3os3re4i3se3te2ban3ia2dee2eal4s3do
+3ic3na4t2ged4r4s2ial3ne3te2man2nal3ed2ped2sae3id3on2ubu2vas1sage2ers2her2ing2nea2que2ual3re4p4y1teri2ile2ter1veal4s2ula0
+vacua2ded4s2gal3ue4s2ils3re4s4y2kas3il2les4t3id4s3or3se3ue3ve2mps4y2nda3ed4s3gs3ts2pid3or2ran4s3dy3ec4s3ia4x3na3us3ve2sa
+l3es3ts4y2tic3us2uch3lt3nt3te4s2wte1eale4s4y2ena3ps3rs4y2gan4s3es3ie3os2hme2ils4y3ns4y2lar3ds4t3es3ls3um2nae4l3ds3ey3ge3
+in3om3ts3ue4s2rbs3ge3ra4y3se4o4t3ts4u3ve2spa3ta4s2tch2xed4r4s3il2zir1ials3nd2bes4x4y2car3ed4s3hy2deo2ers3ws4y2fda2gas3ia
+4l3or2lde3er3la4i4s2men2nal4s3ca3ed4r4s4w3ic3os3ts3yl2ola4d4s2per2ral3ed4o4s3ga4e3id3ls3tu3us2sas3ed4s3ie4t3ne3on4r3ta4o
+2tae4l4s3ex3ta2vas4t3da3er4s3id2xen2zir3or1leis2ies2ogs1oars2cab4l3es2ddy3ka3ou3un2ema2gie3ue2ice3ds3la4e3ps2lae4r3ed4s4
+t3ks3ta4e4i4s3va4e2mer3it2ted4r4s2uch3ge3lu2wed4l4r2xel2zhd1raic2ils2oom3us4w3ws1uggs4y3hs4y2lgo3ns2tty1ying0waacs2cke4o
+4s4y2dds4y3ed4r4s3is3ts2fer3fs3ts2ged4r4s3ga3on3yu2hoo2ide3fs4t3ls3ns3rs3st3te4s3ve2kas3ed4n4r4s3fs2ldo4s3ed4r4s3is3ks3l
+a4s4y3ty4z2med4s3us2nds3ed4s4y3gs3le4y3na3ts4y3ze2qfs2rbs4y3ds3ed4s4z3ks3ms3ns3ps3re3st3ts4y2ses3hy3ps4y3te4s2tap3ch3er3
+ts2uff3gh3ks3lk4s3rs2ved4r4s4y2was3es3ls2xed4n4r4s2yed2zir3oo1eald4s3mb3ns3rs4y3ve2bby3er2cht2del3ge4y2eds4y3ke4s3ls3ms3
+ns4y3ps4y3st3te4s2fte4s2ids3gh3ls3rd4s3se3ze2kas2lch3ds3ke4s4t3ls4y3sh3ts2mbs2nch3ds3ge3ny3ts2ros3sh2sts2tas3ly2xed4s1ha
+ck3le3mo4s3ng3ps3re4f3ta4s3up4r2eal4r4t3el4n4p3ft3lk4m4p3ns3re3ts3ws3ys2ich3ds3ff4t3gs3le4k3ms3ne4s4y3os3ps4t3rl4r4s3sh4
+k4s4t3te4s4y3zz2ole3mp3of4p4t3ps3rl4t3se4o2ump3ps1icca3ks4y2ddy3en4r4s3ow3th2eld4s2fed4s4y3ie3ty2gan3ga4y3ht2kis2lco3ds3
+ed4s3ga3is3ja3ls3ts2mps4y2nce4h3ds4y3ed4s4y3ge4s4y3ks3na4s3os3ze2ped4r4s2red4r4s3ra2sed4r4s3ha4t3ps4y3ts2tan3ch3ed4s3he4
+s4y3ty2ved4r4s2zen4s1oads3ld2cks2dge2ful2ken3ka2lds3fs3ly3ve2man3bs4y3en3yn2nga4i3ks4y3ts2ods4y3ed4r3fs4y3ld4s4y3ns3ps3s
+e4h3tz3zy2rds4y3ks3ld3ms4y3ry3se4t3th4s2uld3nd2ven2wed4e2xen1rack3ng3ps4t3st3te4h3wl2eak3ck3ns3st2ick3ed4r4s3ng3st3te4s2
+oke3ng3ot3te4h2ung2yer3ly1udus2lls2rst2ses3hu3sy2xia1yled4s2nds3ns2ted4s0xebec2nia4c3on2ric3ox3us1oana1rays1ylan3em3ic3o
+l3yl2sti4s0yaars2bas3ba4y2cca3ht3ka4s2ffs2ger3is2hoo2ird2kka3ow2les2men3py3un2ngs3ks2pok4n3ps4y2rco3ds3er3fa3ks3ns3rs3ta
+4o2tes2uds3ld3ps2wed4y3ls3ns4y3ps1bore1clad3ed2ond1drad3ed1eads3hs3lm3ns3rd4n4s3st2cch3hs4y2des2eds2ggs2lks3ls3ms3ps3ts2
+nta4e2rba3ds3ks2ses3ks3ts4y2tis3ts2uks4y2ven4s2wen2xed4s1fere1ield2ked4s2lls2nce2pes3py2rds3ks3rs3th2tes3ie1lems2ike2kes
+1molt2pes1obbo2cks2del3hs3le2gas3ee3hs3ic4n4s2ick2jan2ked4l4r4s3ul2lks4y2mim3ps2nic4s3ks2ofs3ps2res3ks3ps2uks3ng3rn4s4t3
+se3th2wed4s3ie3ls1rapt2ent2ivd2neh1same1tost1uans2cas3ca4h3ko4s4y2fts2gas2ked4s3ky3os2lan3es2mmo4y3ps2pon3py2rta4s2zus0z
+abra2cks2ire2kat2man3bo3ia2nja3te3za4e2ppy2rfs3is2tis2xes2yin2zen1eals2bec3ra3ub4s2ins2rda3ks3os2sts4y2tas2xes2zes1homo1
+ibet2ffs2gan2las3ch3la4s2mbi4s2nco4s4y3eb4s3gs4y3ke4y2ppo4y2ram2tis2zel3it1lote4y1oaea2bos3us2cco2eae4l4s2ism4t2mbi2nae4
+l3da3ed4r4s3ks2oea4y3id3ks3ms3ns3ty2ppa4o2ril4s3ro2uks2wie1ulus2pan4s2rfs2zim1ygal3on2mes3ic
+</script>
+
+<script>
+(() => {
+'use strict';
+
+// ================= Rules data (from the game sheet) =================
+const N = 5, TURNS = 10, REROLLS = 3;
+// Black squares, as [row, column] from the top left.
+const BLACK = [[0, 0], [1, 4], [2, 2], [3, 0], [4, 4]];
+// Letter multiplier squares: "row,column" -> multiplier.
+const LMULT = { '2,1': 2, '2,4': 2, '3,2': 3 };
+// Dice chart: one row per die face, letters with their values.
+const CHART_TEXT = {
+    1: 'A1 I1 T1 G2 H4 Y4',
+    2: 'E1 O1 R1 N1 B3 V4',
+    3: 'I1 E1 S1 L1 C3 W4',
+    4: 'O1 I1 L1 D2 M3 K5',
+    5: 'U1 A1 S1 T1 P3 J6',
+    6: 'E1 U1 R1 D2 F4 Z7',
+};
+const CHART = {};
+const VAL = {};
+for (const [f, s] of Object.entries(CHART_TEXT)) {
+    CHART[f] = s.split(' ').map(t => ({ ch: t[0], v: +t.slice(1) }));
+    for (const x of CHART[f]) VAL[x.ch] = x.v;
+}
+// Scoring spaces. Each covers the squares of one across or down entry.
+// side and at give where the space is printed: beside row `at` (left or right) or under/over column `at`.
+// The numbers follow standard crossword numbering of this grid.
+const ENTRIES = [
+    { id: '1A', num: 1, dir: 'Across', cells: [[0, 1], [0, 2], [0, 3], [0, 4]], wm: 2, side: 'right', at: 0 },
+    { id: '4A', num: 4, dir: 'Across', cells: [[1, 0], [1, 1], [1, 2], [1, 3]], wm: 3, side: 'left', at: 1 },
+    { id: '5A', num: 5, dir: 'Across', cells: [[2, 0], [2, 1]], wm: 1, side: 'left', at: 2 },
+    { id: '6A', num: 6, dir: 'Across', cells: [[2, 3], [2, 4]], wm: 1, side: 'right', at: 2 },
+    { id: '8A', num: 8, dir: 'Across', cells: [[3, 1], [3, 2], [3, 3], [3, 4]], wm: 1, side: 'right', at: 3 },
+    { id: '10A', num: 10, dir: 'Across', cells: [[4, 0], [4, 1], [4, 2], [4, 3]], wm: 1, side: 'right', at: 4 },
+    { id: '1D', num: 1, dir: 'Down', cells: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1]], wm: 1, side: 'bottom', at: 1 },
+    { id: '2D', num: 2, dir: 'Down', cells: [[0, 2], [1, 2]], wm: 1, side: 'top', at: 2 },
+    { id: '3D', num: 3, dir: 'Down', cells: [[0, 3], [1, 3], [2, 3], [3, 3], [4, 3]], wm: 2, side: 'bottom', at: 3 },
+    { id: '4D', num: 4, dir: 'Down', cells: [[1, 0], [2, 0]], wm: 1, side: 'bottom', at: 0 },
+    { id: '7D', num: 7, dir: 'Down', cells: [[2, 4], [3, 4]], wm: 1, side: 'bottom', at: 4 },
+    { id: '9D', num: 9, dir: 'Down', cells: [[3, 2], [4, 2]], wm: 1, side: 'bottom', at: 2 },
+];
+const TITLES = [
+    { min: 100, name: 'Will Shortz', range: '100+' },
+    { min: 80, name: 'Cruciverbalist', range: '80–99' },
+    { min: 70, name: 'Editor', range: '70–79' },
+    { min: -Infinity, name: 'Solver', range: 'Under 70' },
+];
+const DIE_NAMES = ['Die 1', 'Die 2'];
+
+// ================= Word list =================
+// Prefix-coded word list (see the comment above the data block).
+const WORDS = new Set();
+(function decodeWords() {
+    const txt = document.getElementById('wordlist').textContent.replace(/\s+/g, '');
+    const parts = txt.split(/(\d):/);
+    for (let k = 1; k < parts.length; k += 2) {
+        const L = +parts[k], s = parts[k + 1];
+        let i = 0, prev = '';
+        while (i < s.length) {
+            const p = s.charCodeAt(i) - 48;
+            const w = prev.slice(0, p) + s.slice(i + 1, i + 1 + L - p);
+            i += 1 + L - p;
+            WORDS.add(w);
+            prev = w;
+        }
+    }
+})();
+// Words that the dice can spell, by length, for the word hints.
+const DICE_LETTERS = new Set(Object.keys(VAL).map(c => c.toLowerCase()));
+const BY_LEN = {};
+for (const w of WORDS) if ([...w].every(c => DICE_LETTERS.has(c))) (BY_LEN[w.length] = BY_LEN[w.length] || []).push(w);
+const fitCache = new Map();
+function fitCount(pattern) {
+    if (fitCache.has(pattern)) return fitCache.get(pattern);
+    const re = new RegExp('^' + pattern.toLowerCase() + '$');
+    const n = (BY_LEN[pattern.length] || []).filter(w => re.test(w)).length;
+    fitCache.set(pattern, n);
+    return n;
+}
+
+// ================= Geometry =================
+const key = (r, c) => r * N + c;
+const isBlack = new Set(BLACK.map(([r, c]) => key(r, c)));
+const WHITE = [];
+for (let k = 0; k < N * N; k++) if (!isBlack.has(k)) WHITE.push(k);
+const lmOf = k => LMULT[`${Math.floor(k / N)},${k % N}`] || 1;
+function neighbors(k) {
+    const r = Math.floor(k / N), c = k % N, out = [];
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const rr = r + dr, cc = c + dc;
+        if (rr >= 0 && cc >= 0 && rr < N && cc < N && !isBlack.has(key(rr, cc))) out.push(key(rr, cc));
+    }
+    return out;
+}
+const NUMS = {};
+for (const e of ENTRIES) NUMS[key(...e.cells[0])] = e.num;
+const entriesAt = k => ENTRIES.filter(e => e.cells.some(([r, c]) => key(r, c) === k));
+const cellName = k => `row ${Math.floor(k / N) + 1}, column ${k % N + 1}`;
+
+// ================= Game state =================
+const SAVE_KEY = 'spellitout.save.v1';
+const RULES_KEY = 'spellitout.seenRules';
+const HINT_KEY = 'spellitout.hints';
+let game = null;
+let history = [];
+const ui = {
+    sel: null,              // { d: die index, i: letter index in that die's row }
+    hover: null,            // square under the mouse while a letter is chosen
+    fresh: null,            // square that just got a letter, for the pop animation
+    note: '',               // what the last placement did
+    shownRolls: [-1, -1],   // roll counters already animated
+    resultsShown: false,
+    pointer: window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse',
+    hints: true,
+};
+try { ui.hints = localStorage.getItem(HINT_KEY) !== '0'; } catch (err) { /* storage unavailable */ }
+
+// Seeded random numbers (mulberry32). The state lives in the saved game,
+// so Undo and reloading the page give the same rolls.
+function rand() {
+    let t = (game.rng = (game.rng + 0x6D2B79F5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const d6 = () => Math.floor(rand() * 6) + 1;
+
+function newGame() {
+    game = {
+        v: 1,
+        rng: (Math.random() * 4294967296) | 0,
+        turn: 1,
+        phase: 'place',               // place | over
+        dice: [1, 1],
+        rollN: [0, 0],                // how many times each die has been rolled
+        used: [null, null],           // square that holds each die's letter this turn
+        rerolls: 0,                   // rerolls used
+        grid: Array(N * N).fill(null), // { ch, v, t: turn, d: die }
+        accept: {},                   // entry id -> word the player chose to count
+    };
+    rollDie(0); rollDie(1);
+    history = [];
+    resetUi();
+    ui.shownRolls = [-1, -1]; ui.resultsShown = false;
+    closeAllModals();
+    render();
+    window.scrollTo(0, 0);
+}
+function rollDie(i) { game.dice[i] = d6(); game.rollN[i]++; }
+function resetUi() { ui.sel = null; ui.hover = null; ui.fresh = null; ui.note = ''; }
+
+function pushHistory() {
+    history.push(JSON.stringify(game));
+    if (history.length > 80) history.shift();
+}
+function undo() {
+    if (!history.length) return;
+    game = JSON.parse(history.pop());
+    resetUi();
+    ui.shownRolls = game.rollN.slice(); // no roll animation on undo
+    ui.resultsShown = false;
+    closeAllModals();
+    render();
+    toast('Last move taken back.');
+}
+
+// ================= Placement rules =================
+const lettersOnGrid = () => game.grid.filter(Boolean).length;
+// Empty white squares where the next letter may go.
+function legalSet(grid = game.grid) {
+    const any = grid.some(Boolean);
+    const out = new Set();
+    for (const k of WHITE) if (!grid[k] && (!any || neighbors(k).some(n => grid[n]))) out.add(k);
+    return out;
+}
+// Squares the second letter of the turn could reach once the first letter is placed next to them.
+function nextSet(legal) {
+    const out = new Set();
+    if (game.used[0] !== null || game.used[1] !== null) return out;
+    for (const k of legal) for (const n of neighbors(k)) if (!game.grid[n] && !legal.has(n)) out.add(n);
+    return out;
+}
+const selLetter = () => (ui.sel ? CHART[game.dice[ui.sel.d]][ui.sel.i] : null);
+
+function place(k) {
+    const x = selLetter();
+    if (!x || game.phase !== 'place' || game.used[ui.sel.d] !== null) return;
+    if (!legalSet().has(k)) { toast('A new letter must go next to a letter in the grid.', 'warn'); return; }
+    pushHistory();
+    const d = ui.sel.d;
+    game.grid[k] = { ch: x.ch, v: x.v, t: game.turn, d };
+    game.used[d] = k;
+    ui.note = effectText(k);
+    ui.sel = null; ui.hover = null; ui.fresh = k;
+    render();
+}
+function takeBack(k) {
+    const cell = game.grid[k];
+    if (!cell || cell.t !== game.turn || game.phase !== 'place') return;
+    pushHistory();
+    game.grid[k] = null;
+    game.used[cell.d] = null;
+    let msg = `${cell.ch} taken back.`;
+    const o = game.used[1 - cell.d];
+    if (o !== null) {
+        const rest = game.grid.filter(Boolean).length;
+        const ok = rest === 1 || neighbors(o).some(n => game.grid[n]);
+        if (!ok) {
+            msg = `${cell.ch} and ${game.grid[o].ch} taken back. ${game.grid[o].ch} was only next to ${cell.ch}.`;
+            game.grid[o] = null;
+            game.used[1 - cell.d] = null;
+        }
+    }
+    ui.note = ''; ui.hover = null;
+    render();
+    toast(msg);
+}
+function reroll(which) {
+    if (game.phase !== 'place' || game.rerolls >= REROLLS) return;
+    const dice = which === 2 ? [0, 1] : [which];
+    if (dice.some(i => game.used[i] !== null)) { toast('You can reroll a die only before you use it.', 'warn'); return; }
+    pushHistory();
+    game.rerolls++;
+    for (const i of dice) rollDie(i);
+    if (ui.sel && dice.includes(ui.sel.d)) ui.sel = null;
+    render();
+    const left = REROLLS - game.rerolls;
+    toast(`${which === 2 ? 'Both dice' : DIE_NAMES[which]} rerolled. ${left} reroll${left === 1 ? '' : 's'} left.`);
+}
+function endTurn() {
+    if (game.phase !== 'place' || game.used.some(u => u === null)) return;
+    pushHistory();
+    if (game.turn === TURNS) {
+        game.phase = 'over';
+        resetUi();
+        render();
+        setTimeout(() => { if (game.phase === 'over' && !ui.resultsShown) openResults(); }, 350);
+        return;
+    }
+    game.turn++;
+    game.used = [null, null];
+    rollDie(0); rollDie(1);
+    resetUi();
+    render();
+    window.scrollTo(0, 0);
+}
+
+// ================= Scoring =================
+function entryInfo(e, grid = game.grid, accept = game.accept) {
+    const sq = e.cells.map(([r, c]) => grid[key(r, c)]);
+    const complete = sq.every(Boolean);
+    const pattern = sq.map(x => (x ? x.ch : '.')).join('');
+    let base = 0;
+    sq.forEach((x, j) => { if (x) base += x.v * lmOf(key(...e.cells[j])); });
+    if (!complete) return { complete, pattern, base, pts: 0 };
+    const word = pattern;
+    const inList = WORDS.has(word.toLowerCase());
+    const accepted = !inList && accept[e.id] === word;
+    const legal = inList || accepted;
+    return { complete, pattern, word, inList, accepted, legal, base, pts: legal ? base * e.wm : 0 };
+}
+function totalScore(grid = game.grid, accept = game.accept) {
+    return ENTRIES.reduce((s, e) => s + entryInfo(e, grid, accept).pts, 0);
+}
+const titleFor = t => TITLES.find(x => t >= x.min).name;
+const entryName = e => `${e.num} ${e.dir}`;
+const shown = p => p.replace(/\./g, '_');
+// Score the grid from five strings ("#" for black squares, "." for empty). Used by the tests.
+function scoreRows(rows, accept = {}) {
+    const grid = Array(N * N).fill(null);
+    rows.forEach((s, r) => [...s].forEach((ch, c) => { if (/[A-Z]/.test(ch)) grid[key(r, c)] = { ch, v: VAL[ch], t: 0, d: 0 }; }));
+    const out = {};
+    for (const e of ENTRIES) { const i = entryInfo(e, grid, accept); out[e.id] = { word: i.word || shown(i.pattern), pts: i.pts }; }
+    out.total = totalScore(grid, accept);
+    return out;
+}
+
+// What placing the chosen letter on square k does to the entries through k.
+function effectText(k, letter) {
+    const grid = letter ? game.grid.slice() : game.grid;
+    if (letter) grid[k] = { ch: letter.ch, v: letter.v, t: game.turn, d: 0 };
+    return entriesAt(k).map(e => {
+        const i = entryInfo(e, grid);
+        if (!i.complete) return `${entryName(e)} ${shown(i.pattern)}`;
+        if (i.legal) return `${entryName(e)} ${i.word} ${i.pts} pts`;
+        return `${entryName(e)} ${i.word} not a word`;
+    }).join('. ') + '.';
+}
+
+// ================= Helpers =================
+const $ = s => document.querySelector(s);
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieHTML(v, cls = '', label = '') {
+    let h = '';
+    for (let i = 0; i < 9; i++) h += `<span class="${PIPS[v].includes(i) ? 'pip' : ''}"></span>`;
+    return `<div class="die ${cls}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${h}</div>`;
+}
+function toast(msg, type = '') {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.className = `toast ${type}`; }, 2600);
+}
+function openModal(id) { $('#' + id).classList.add('open'); const f = $('#' + id).querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+function closeModal(id) { $('#' + id).classList.remove('open'); }
+function closeAllModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+const pts = n => `${n} point${n === 1 ? '' : 's'}`;
+
+// ================= Rendering =================
+function render() {
+    renderHeader();
+    renderTurn();
+    renderGrid();
+    renderEntries();
+    renderChart();
+    renderActionBar();
+    save();
+}
+
+function renderHeader() {
+    $('#turnLabel').textContent = game.phase === 'over' ? 'Game over' : `Turn ${game.turn} of ${TURNS}`;
+    let p = '';
+    for (let i = 1; i <= TURNS; i++) {
+        const done = i < game.turn || game.phase === 'over';
+        p += `<i class="${done ? 'done' : i === game.turn ? 'now' : ''}"></i>`;
+    }
+    $('#progress').innerHTML = p;
+    $('#scorePill').textContent = `Score ${totalScore()}`;
+}
+
+function renderTurn() {
+    const el = $('#turnCard');
+    if (game.phase === 'over') {
+        const t = totalScore();
+        el.innerHTML = `<div class="over-row"><span class="big" aria-hidden="true">🏁</span>
+            <div><strong>Game over. ${t} points, ${titleFor(t)}.</strong><br>All 20 squares are filled. Press See score for the breakdown.</div></div>`;
+        return;
+    }
+    let h = '';
+    for (let d = 0; d < 2; d++) {
+        const v = game.dice[d];
+        const anim = ui.shownRolls[d] !== game.rollN[d];
+        const usedK = game.used[d];
+        const usedCh = usedK !== null && game.grid[usedK] ? game.grid[usedK].ch : null;
+        h += `<div class="dierow r${d}" role="group" aria-label="${DIE_NAMES[d]} rolled ${v}. ${usedCh ? `Used for ${usedCh}.` : 'Choose one letter.'}">`;
+        h += dieHTML(v, `d${d}${anim ? ' rolling' : ''}`, `${DIE_NAMES[d]} shows ${v}`);
+        CHART[v].forEach((x, i) => {
+            const pressed = !!ui.sel && ui.sel.d === d && ui.sel.i === i;
+            const chosen = usedCh === x.ch;
+            h += `<button class="chip${chosen ? ' chosen' : ''}" data-d="${d}" data-i="${i}" aria-pressed="${pressed}" ${usedK !== null ? 'disabled' : ''}
+                aria-label="${x.ch}, ${pts(x.v)}, from ${DIE_NAMES[d].toLowerCase()}${chosen ? ', placed' : ''}">${x.ch}<sup>${x.v}</sup></button>`;
+        });
+        h += '</div>';
+        ui.shownRolls[d] = game.rollN[d];
+    }
+    const left = REROLLS - game.rerolls;
+    const dots = '●'.repeat(left) + '○'.repeat(game.rerolls);
+    const can = i => left > 0 && game.used[i] === null;
+    h += `<div class="rr"><span class="rr-label">Rerolls: ${left} left<span class="dots" aria-hidden="true">${dots}</span></span>
+        <button data-rr="0" ${can(0) ? '' : 'disabled'} aria-label="Reroll die 1"><i style="background:var(--d0)"></i>↻ Die 1</button>
+        <button data-rr="1" ${can(1) ? '' : 'disabled'} aria-label="Reroll die 2"><i style="background:var(--d1)"></i>↻ Die 2</button>
+        <button data-rr="2" ${can(0) && can(1) ? '' : 'disabled'} aria-label="Reroll both dice">↻ Both</button></div>`;
+    el.innerHTML = h;
+}
+
+// Grid squares and scoring spaces are created once and updated in place so taps are not lost.
+const gridEl = $('#xgrid');
+const sqEls = new Map();
+const octEls = {};
+(function buildGrid() {
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const k = key(r, c);
+        let el;
+        if (isBlack.has(k)) {
+            el = document.createElement('div');
+            el.className = 'sq blk';
+            el.setAttribute('role', 'gridcell');
+            el.setAttribute('aria-label', `${cellName(k)}: black square`);
+        } else {
+            el = document.createElement('button');
+            el.dataset.k = k;
+            el.setAttribute('role', 'gridcell');
+            sqEls.set(k, el);
+        }
+        el.style.gridRow = r + 2; el.style.gridColumn = c + 2;
+        gridEl.appendChild(el);
+    }
+    for (const e of ENTRIES) {
+        const s = document.createElement('div');
+        s.className = `ssp ${e.side}`;
+        const pos = { top: [1, e.at + 2], bottom: [7, e.at + 2], left: [e.at + 2, 1], right: [e.at + 2, 7] }[e.side];
+        s.style.gridRow = pos[0]; s.style.gridColumn = pos[1];
+        s.innerHTML = '<i class="arr" aria-hidden="true"></i><div class="oct"><span></span></div>';
+        gridEl.appendChild(s);
+        octEls[e.id] = s;
+    }
+})();
+
+function renderGrid() {
+    const placing = game.phase === 'place';
+    const legal = placing ? legalSet() : new Set();
+    const next = placing ? nextSet(legal) : new Set();
+    const letter = selLetter();
+    for (const [k, el] of sqEls) {
+        const cell = game.grid[k];
+        const m = lmOf(k);
+        let cls = 'sq';
+        if (m > 1) cls += ` x${m}`;
+        let inner = NUMS[k] ? `<span class="num">${NUMS[k]}</span>` : '';
+        if (m > 1) inner += `<span class="lm">×${m}</span>`;
+        let label = `${cellName(k)}${NUMS[k] ? `, number ${NUMS[k]}` : ''}${m > 1 ? `, letter ×${m}` : ''}`;
+        if (cell) {
+            cls += ' filled';
+            if (placing && cell.t === game.turn) { cls += ` now${cell.d}`; label += `: ${cell.ch}, ${pts(cell.v)}, placed this turn. Tap to take it back.`; }
+            else label += `: ${cell.ch}, ${pts(cell.v)}`;
+            inner += `${cell.ch}<span class="val">${cell.v}</span>`;
+            if (ui.fresh === k) cls += ' pop';
+        } else {
+            if (legal.has(k)) { cls += ' legal'; label += ': empty, a letter may go here'; }
+            else if (next.has(k)) { cls += ' next'; label += ': empty, open for the second letter'; }
+            else label += ': empty';
+            if (letter && ui.hover === k && legal.has(k)) { cls += ' ghost'; inner += `${letter.ch}<span class="val">${letter.v}</span>`; }
+        }
+        if (el.className !== cls) el.className = cls;
+        if (el._inner !== inner) { el.innerHTML = inner; el._inner = inner; }
+        el.setAttribute('aria-label', label);
+    }
+    if (ui.fresh !== null) setTimeout(() => { ui.fresh = null; }, 400);
+    for (const e of ENTRIES) {
+        const i = entryInfo(e);
+        const o = octEls[e.id].querySelector('.oct');
+        const mult = e.wm > 1 ? `<small>×${e.wm}</small>` : '';
+        let cls = 'oct', txt = '', lab;
+        if (i.complete && i.legal) { cls += ' good'; txt = i.pts; lab = `${entryName(e)}: ${i.word}, ${pts(i.pts)}`; }
+        else if (i.complete) { cls += ' bad'; txt = '✕'; lab = `${entryName(e)}: ${i.word} is not a listed word, 0 points`; }
+        else lab = `${entryName(e)}: not finished`;
+        if (e.wm > 1) lab += `. Word score ×${e.wm}`;
+        const html = `<span>${txt}${mult}</span>`;
+        if (o.className !== cls) o.className = cls;
+        if (o._html !== html) { o.innerHTML = html; o._html = html; }
+        o.setAttribute('role', 'img');
+        o.setAttribute('aria-label', lab);
+    }
+    const lg = `<span><i class="sw" style="background:var(--ok-l);box-shadow:inset 0 0 0 3px var(--ok)"></i>Letter may go here</span>
+        <span><i class="sw" style="border:2px dashed #8fbf9e"></i>Open for 2nd letter</span>
+        <span><i class="sw" style="background:var(--x2-b)"></i>×2 letter</span>
+        <span><i class="sw" style="background:var(--x3-b)"></i>×3 letter</span>`;
+    if ($('#gridFoot')._html !== lg) { $('#gridFoot').innerHTML = lg; $('#gridFoot')._html = lg; }
+}
+
+function renderEntries() {
+    let h = '';
+    const nowSet = new Map();
+    if (game.phase === 'place') game.used.forEach((k, d) => { if (k !== null) nowSet.set(k, d); });
+    for (const dir of ['Across', 'Down']) {
+        h += `<div class="ent-group">${dir}</div>`;
+        for (const e of ENTRIES.filter(x => x.dir === dir)) {
+            const i = entryInfo(e);
+            h += `<div class="ent"><div class="ent-main"><div class="ent-name">${e.num} ${dir}${e.wm > 1 ? `<small>Word ×${e.wm}</small>` : ''}</div><div class="tiles">`;
+            e.cells.forEach(([r, c]) => {
+                const k = key(r, c), x = game.grid[k], m = lmOf(k);
+                const cls = `tl${m > 1 ? ' x' + m : ''}${nowSet.has(k) ? ' now' + nowSet.get(k) : ''}`;
+                h += `<span class="${cls}" aria-hidden="true">${m > 1 ? `<span class="lm">×${m}</span>` : ''}${x ? `${x.ch}<sub>${x.v}</sub>` : ''}</span>`;
+            });
+            h += '</div>';
+            let o = 'oct', t = '';
+            if (i.complete && i.legal) { o += ' good'; t = i.pts; } else if (i.complete) { o += ' bad'; t = '✕'; }
+            const lab = i.complete ? (i.legal ? `${i.word}, ${pts(i.pts)}` : `${i.word}, 0 points`) : `${shown(i.pattern)}, not finished`;
+            h += `<div class="${o}" role="img" aria-label="${entryName(e)}: ${lab}"><span>${t}${e.wm > 1 ? `<small>×${e.wm}</small>` : ''}</span></div></div>`;
+            if (i.complete && !i.inList) {
+                h += `<div class="ent-note ${i.accepted ? 'good' : 'bad'}">${i.accepted ? `${i.word} counted by you: ${i.base}${e.wm > 1 ? ` ×${e.wm}` : ''} = ${i.pts}` : `${i.word} is not in the word list`}
+                    <button data-accept="${e.id}" aria-pressed="${i.accepted}" aria-label="${i.accepted ? 'Stop counting' : 'Count'} ${i.word} as a word">${i.accepted ? 'Counted' : 'Count it'}</button></div>`;
+            } else if (i.complete) {
+                h += `<div class="ent-note good">${i.word}: ${i.base}${e.wm > 1 ? ` ×${e.wm}` : ''} = ${pts(i.pts)}</div>`;
+            } else if (ui.hints) {
+                const n = fitCount(i.pattern);
+                const filled = i.pattern.replace(/\./g, '').length;
+                h += `<div class="ent-note${n ? '' : ' bad'}">${filled ? `${n ? n : 'No'} listed word${n === 1 ? '' : 's'} fit${n === 1 ? 's' : ''} ${shown(i.pattern)}` : `${e.cells.length} letters`}</div>`;
+            }
+            h += '</div>';
+        }
+    }
+    $('#entries').innerHTML = h;
+    const t = totalScore();
+    $('#wordsTotal').innerHTML = `<span class="tt">Total<small>${titleFor(t)}${game.phase === 'over' ? '' : ' so far'}</small></span><b>${t}</b>`;
+    const hb = $('#hintBtn');
+    hb.setAttribute('aria-pressed', String(ui.hints));
+    hb.textContent = ui.hints ? 'Word hints on' : 'Word hints off';
+}
+
+function chartHTML(mark) {
+    let h = '';
+    for (let f = 1; f <= 6; f++) {
+        let cls = 'chart-row';
+        if (mark && game.phase === 'place') { if (game.dice[0] === f) cls += ' on0'; if (game.dice[1] === f) cls += ' on1'; }
+        h += `<div class="${cls}" aria-label="Die face ${f}: ${CHART[f].map(x => `${x.ch} ${x.v}`).join(', ')}">${dieHTML(f, 'mini')}${CHART[f].map(x => `<span aria-hidden="true">${x.ch}<sup>${x.v}</sup></span>`).join('')}</div>`;
+    }
+    return h;
+}
+function renderChart() { $('#chart').innerHTML = chartHTML(true); }
+
+function renderActionBar() {
+    const st = $('#status'), main = $('#mainBtn');
+    $('#undoBtn').disabled = !history.length;
+    main.classList.remove('pulse');
+    st.classList.remove('bad');
+    main.disabled = false;
+    if (game.phase === 'over') {
+        const t = totalScore();
+        st.innerHTML = `Final score ${t}<small>${titleFor(t)}</small>`;
+        main.textContent = 'See score';
+        return;
+    }
+    main.textContent = game.turn === TURNS ? 'Finish game' : 'Next turn';
+    const free = [0, 1].filter(d => game.used[d] === null);
+    const letter = selLetter();
+    if (!free.length) {
+        st.innerHTML = `Both letters placed<small>${ui.note ? ui.note + ' ' : ''}${game.turn === TURNS ? 'Press Finish game.' : 'Press Next turn.'}</small>`;
+        main.classList.add('pulse');
+        return;
+    }
+    main.disabled = true;
+    if (letter) {
+        const touch = ui.pointer !== 'mouse';
+        if (ui.hover !== null && legalSet().has(ui.hover)) {
+            st.innerHTML = `${letter.ch} here<small>${effectText(ui.hover, letter)}</small>`;
+        } else {
+            st.innerHTML = `${touch ? 'Tap' : 'Click'} a green square for ${letter.ch}<small>${letter.ch} is worth ${pts(letter.v)}.${lettersOnGrid() ? ' It must go next to a letter.' : ' The first letter may go anywhere.'}</small>`;
+        }
+        return;
+    }
+    if (free.length === 2) {
+        st.innerHTML = `Choose a letter<small>Pick one letter from each die's row.</small>`;
+    } else {
+        st.innerHTML = `Choose a letter from ${DIE_NAMES[free[0]].toLowerCase()}<small>${ui.note || 'Then tap a green square.'}</small>`;
+    }
+}
+
+// ================= Input =================
+document.addEventListener('pointerdown', e => { ui.pointer = e.pointerType || 'mouse'; }, true);
+gridEl.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || !selLetter()) return;
+    const el = e.target.closest('[data-k]');
+    const k = el ? +el.dataset.k : null;
+    if (k !== ui.hover) { ui.hover = k; renderGrid(); renderActionBar(); }
+});
+gridEl.addEventListener('pointerleave', () => {
+    if (ui.hover !== null) { ui.hover = null; renderGrid(); renderActionBar(); }
+});
+gridEl.addEventListener('click', e => {
+    const el = e.target.closest('[data-k]');
+    if (!el || game.phase !== 'place') return;
+    const k = +el.dataset.k;
+    const cell = game.grid[k];
+    if (cell) {
+        if (cell.t === game.turn) takeBack(k);
+        else toast('Letters from earlier turns are fixed.');
+        return;
+    }
+    if (!selLetter()) {
+        const free = [0, 1].filter(d => game.used[d] === null);
+        toast(free.length ? 'Choose a letter from a die first.' : 'Both letters are placed. Press Next turn.');
+        return;
+    }
+    place(k);
+});
+
+document.addEventListener('click', e => {
+    const t = e.target;
+    const closeBtn = t.closest('[data-close]');
+    if (closeBtn) { closeModal(closeBtn.closest('.modal').id); return; }
+    if (t.classList && t.classList.contains('modal')) { closeModal(t.id); return; }
+    const chip = t.closest('.chip[data-d]');
+    if (chip && !chip.disabled && game.phase === 'place') {
+        const d = +chip.dataset.d, i = +chip.dataset.i;
+        ui.sel = ui.sel && ui.sel.d === d && ui.sel.i === i ? null : { d, i };
+        ui.hover = null;
+        renderTurn(); renderGrid(); renderActionBar();
+        return;
+    }
+    const rr = t.closest('[data-rr]');
+    if (rr && !rr.disabled) { reroll(+rr.dataset.rr); return; }
+    const ac = t.closest('[data-accept]');
+    if (ac) {
+        const e2 = ENTRIES.find(x => x.id === ac.dataset.accept);
+        const info = entryInfo(e2);
+        if (info.accepted) delete game.accept[e2.id]; else game.accept[e2.id] = info.word;
+        render();
+    }
+});
+
+$('#mainBtn').addEventListener('click', () => {
+    if (game.phase === 'over') openResults();
+    else endTurn();
+});
+$('#undoBtn').addEventListener('click', undo);
+$('#helpBtn').addEventListener('click', () => openModal('rulesModal'));
+$('#newBtn').addEventListener('click', requestNewGame);
+$('#confirmNew').addEventListener('click', newGame);
+$('#playAgain').addEventListener('click', newGame);
+$('#hintBtn').addEventListener('click', () => {
+    ui.hints = !ui.hints;
+    try { localStorage.setItem(HINT_KEY, ui.hints ? '1' : '0'); } catch (err) { /* storage unavailable */ }
+    renderEntries();
+});
+$('#scorePill').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    $('#wordsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.open').forEach(m => closeModal(m.id));
+        if (ui.sel) { ui.sel = null; renderTurn(); renderGrid(); renderActionBar(); }
+        return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
+gridEl.addEventListener('focusin', e => {
+    const el = e.target.closest('[data-k]');
+    if (el && selLetter() && ui.pointer === 'mouse') { ui.hover = +el.dataset.k; renderGrid(); renderActionBar(); }
+});
+
+function requestNewGame() {
+    const started = game && game.phase !== 'over' && (lettersOnGrid() > 0 || game.rerolls > 0);
+    if (started) openModal('confirmModal'); else newGame();
+}
+
+// ---------- Results ----------
+function openResults() {
+    if (game.phase !== 'over') return;
+    ui.resultsShown = true;
+    const t = totalScore();
+    const title = titleFor(t);
+    let h = `<div class="final"><div class="big">${t}</div><div class="rank">${title}</div></div><div class="ladder">`;
+    for (const x of TITLES) h += `<div class="${x.name === title ? 'on' : ''}"><b>${x.name}</b>${x.range}</div>`;
+    h += '</div><table class="simple"><tr><th>Entry</th><th>Word</th><th>Scoring</th><th class="num">Points</th></tr>';
+    for (const e of ENTRIES) {
+        const i = entryInfo(e);
+        const how = i.legal ? `${i.base}${e.wm > 1 ? ` ×${e.wm}` : ''}${i.accepted ? ' (counted by you)' : ''}` : 'Not a listed word';
+        h += `<tr><td>${entryName(e)}</td><td class="word-cell">${i.word}</td><td>${how}</td><td class="num"><b>${i.pts}</b></td></tr>`;
+    }
+    h += `<tr><td colspan="3"><b>Total</b></td><td class="num"><b>${t}</b></td></tr></table>`;
+    $('#resultsBody').innerHTML = h;
+    openModal('resultsModal');
+}
+
+// ---------- Persistence ----------
+function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game, history })); } catch (err) { /* storage unavailable */ }
+}
+function validGame(g) {
+    if (!g || g.v !== 1 || !['place', 'over'].includes(g.phase)) return false;
+    if (!Number.isInteger(g.turn) || g.turn < 1 || g.turn > TURNS) return false;
+    if (!Number.isInteger(g.rerolls) || g.rerolls < 0 || g.rerolls > REROLLS || typeof g.rng !== 'number') return false;
+    if (!Array.isArray(g.dice) || g.dice.length !== 2 || !g.dice.every(v => Number.isInteger(v) && v >= 1 && v <= 6)) return false;
+    if (!Array.isArray(g.rollN) || g.rollN.length !== 2 || !Array.isArray(g.used) || g.used.length !== 2) return false;
+    if (!Array.isArray(g.grid) || g.grid.length !== N * N) return false;
+    for (let k = 0; k < N * N; k++) {
+        const x = g.grid[k];
+        if (x === null) continue;
+        if (isBlack.has(k) || typeof x !== 'object' || VAL[x.ch] !== x.v || !(x.d === 0 || x.d === 1)) return false;
+    }
+    for (let d = 0; d < 2; d++) {
+        const u = g.used[d];
+        if (u !== null && (!g.grid[u] || g.grid[u].t !== g.turn)) return false;
+    }
+    if (typeof g.accept !== 'object' || g.accept === null) return false;
+    return true;
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (d && validGame(d.game)) {
+            game = d.game;
+            history = Array.isArray(d.history) ? d.history.filter(s => typeof s === 'string') : [];
+            return true;
+        }
+    } catch (err) { /* corrupt save */ }
+    return false;
+}
+
+// ---------- Start ----------
+$('#rulesChart').innerHTML = chartHTML(false);
+if (load()) {
+    ui.shownRolls = game.rollN.slice();
+    ui.resultsShown = game.phase === 'over';
+    render();
+} else {
+    newGame();
+}
+try {
+    if (!localStorage.getItem(RULES_KEY)) {
+        openModal('rulesModal');
+        localStorage.setItem(RULES_KEY, '1');
+    }
+} catch (err) { /* storage unavailable */ }
+
+// Hooks for automated tests.
+window.SpellItOut = {
+    get game() { return game; }, get ui() { return ui; }, get history() { return history; },
+    WORDS, CHART, VAL, ENTRIES, LMULT, BLACK,
+    entryInfo, totalScore, scoreRows, legalSet: () => [...legalSet()], titleFor, fitCount,
+    newGame, undo,
+};
+})();
+</script>
+</body>
+</html>

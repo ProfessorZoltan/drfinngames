@@ -6,18 +6,36 @@ Browser versions of the solo roll-and-write games in *Dr. Finn's Book of Solo St
 
 | Game | Folder | Status |
 |---|---|---|
+| Cosmic Run | [`cosmic-run/`](cosmic-run/) | Complete |
+| Crunch the Numbers | [`crunch-the-numbers/`](crunch-the-numbers/) | Complete |
+| Leftover Letters | [`leftover-letters/`](leftover-letters/) | Complete |
+| Little Flower Shop | [`little-flower-shop/`](little-flower-shop/) | Complete |
 | My Perfect City | [`my-perfect-city/`](my-perfect-city/) | Complete |
+| Nanga Parbat | [`nanga-parbat/`](nanga-parbat/) | Complete |
 | Pen Pals | [`pen-pals/`](pen-pals/) | Complete |
+| Spell It Out | [`spell-it-out/`](spell-it-out/) | Complete |
 | Word Wrap | [`word-wrap/`](word-wrap/) | Complete |
 
 ## Structure
 
 ```
 index.html          Landing page that links to every game
+cosmic-run/
+  index.html        Cosmic Run (single self-contained file)
+crunch-the-numbers/
+  index.html        Crunch the Numbers (single self-contained file)
+leftover-letters/
+  index.html        Leftover Letters (single self-contained file with an embedded word list)
+little-flower-shop/
+  index.html        Little Flower Shop (single self-contained file)
 my-perfect-city/
   index.html        My Perfect City (single self-contained file)
+nanga-parbat/
+  index.html        Nanga Parbat (single self-contained file)
 pen-pals/
   index.html        Pen Pals (single self-contained file)
+spell-it-out/
+  index.html        Spell It Out (single self-contained file with an embedded word list)
 word-wrap/
   index.html        Word Wrap (single self-contained file with an embedded word list)
 ```

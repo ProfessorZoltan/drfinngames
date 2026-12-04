@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a3355e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>The Little Flower Shop: Open For Business</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💐</text></svg>">
+<style>
+:root {
+    --bg: #f4eedf;
+    --panel: #fffdf8;
+    --ink: #2d2a24;
+    --muted: #6f6656;
+    --line: #e3d9c3;
+    --brand: #a3355e;
+    --brand-d: #7f2647;
+    --brand-l: #f8e1ea;
+    --amber: #f0b429;
+    --amber-l: #fff3d1;
+    --red: #c2412d;
+    --red-l: #fbe6e1;
+    --ok: #2f9e57;
+    --ok-l: #dcf3e3;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 10, .08), 0 4px 14px rgba(60, 40, 10, .08);
+    --bar-h: 64px;
+
+    /* Item colours */
+    --i0: #a87908; --i0-l: #fff1c9;
+    --i1: #8a5a2b; --i1-l: #f6e6d3;
+    --i2: #2c6db3; --i2-l: #dbe9f9;
+    --i3: #7a4bb5; --i3-l: #ece1f8;
+    --i4: #c2532d; --i4-l: #fbe3d9;
+    --i5: #2a8279; --i5-l: #d8f0ec;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--bar-h) + 40px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+svg.ic { display: block; }
+
+.it0 { --c: var(--i0); --cl: var(--i0-l); }
+.it1 { --c: var(--i1); --cl: var(--i1-l); }
+.it2 { --c: var(--i2); --cl: var(--i2-l); }
+.it3 { --c: var(--i3); --cl: var(--i3-l); }
+.it4 { --c: var(--i4); --cl: var(--i4-l); }
+.it5 { --c: var(--i5); --cl: var(--i5-l); }
+.ico { display: inline-block; width: 28px; height: 28px; color: var(--c); flex: none; vertical-align: middle; }
+.ico svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background: var(--brand); color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.brand { color: inherit; text-decoration: none; font-weight: 800; font-size: 1.15rem; white-space: nowrap; display: flex; align-items: center; gap: 6px; min-height: 38px; }
+.turn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.turn-label { font-size: .8rem; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { display: flex; gap: 2px; max-width: 320px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.progress i.done { background: #f3b8cd; }
+.progress i.now { background: var(--amber); }
+.pill {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 999px; padding: 6px 12px; color: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap; min-height: 38px;
+}
+.icon-btn {
+    min-width: 38px; height: 38px; border-radius: 10px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-weight: 700;
+}
+.icon-btn:hover, .pill:hover { background: rgba(255, 255, 255, .24); }
+@media (max-width: 560px) {
+    .brand .bt { display: none; }
+    .topbar { gap: 8px; }
+    .pill { padding: 6px 10px; }
+}
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1180px; margin: 0 auto; padding: 10px;
+    display: grid; gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "act" "inv" "mkt" "sales";
+}
+body.st-market .layout { grid-template-areas: "act" "mkt" "inv" "sales"; }
+body.st-order .layout, body.st-fill .layout, body.st-over .layout { grid-template-areas: "act" "inv" "sales" "mkt"; }
+#actCard { grid-area: act; }
+#invCard { grid-area: inv; }
+#mktCard { grid-area: mkt; }
+#salesCard { grid-area: sales; }
+.col { display: contents; }
+@media (min-width: 900px) {
+    .layout, body.st-market .layout, body.st-order .layout, body.st-fill .layout, body.st-over .layout {
+        padding: 18px; gap: 16px;
+        grid-template-columns: minmax(0, 1fr) 420px;
+        grid-template-areas: none;
+        align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+}
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { font-size: 1rem; }
+.card-head small { color: var(--muted); font-size: .78rem; text-align: right; }
+.step-tag { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--brand); margin-bottom: 2px; }
+
+/* ---------- Dice ---------- */
+.die {
+    flex: none; width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid #d9cfb9;
+    box-shadow: 0 2px 0 #d9cfb9; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; gap: 1px;
+}
+.die span { display: flex; align-items: center; justify-content: center; }
+.die span.pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.die.mini { width: 22px; height: 22px; padding: 2px; border-radius: 5px; box-shadow: none; gap: 0; }
+.die.mini span.pip::after { width: 3.5px; height: 3.5px; }
+.die.wild { background: var(--amber-l); border-color: #e3c46c; box-shadow: 0 2px 0 #e3c46c; }
+.die.rolling { animation: roll .45s ease-out; }
+@keyframes roll {
+    0% { transform: rotate(-25deg) scale(.7); opacity: .2; }
+    60% { transform: rotate(8deg) scale(1.08); opacity: 1; }
+    100% { transform: none; }
+}
+.dice { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dice.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 260px; }
+.dbtn {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 4px 5px; border-radius: 12px; border: 2px solid var(--line); background: #fff; min-height: 44px;
+    transition: transform .08s ease, border-color .15s, background .15s;
+}
+.dbtn:active { transform: scale(.96); }
+.dbtn .dl { font-size: .72rem; font-weight: 700; color: var(--muted); line-height: 1.15; text-align: center; min-height: 1.2em; display: flex; align-items: center; }
+.dbtn .ico { width: 26px; height: 26px; }
+.dbtn[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-l); box-shadow: 0 0 0 3px rgba(163, 53, 94, .22); }
+.dbtn[aria-pressed="true"] .dl { color: var(--brand-d); }
+.dbtn .tick {
+    position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; padding: 0 6px;
+    background: var(--brand); color: #fff; font-size: .72rem; font-weight: 800; display: none; align-items: center; justify-content: center;
+}
+.dbtn[aria-pressed="true"] .tick { display: flex; }
+.dbtn.wildd .dl { color: #8a5a00; }
+.rr-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.rr-tokens { display: flex; gap: 4px; align-items: center; font-size: .78rem; color: var(--muted); font-weight: 700; }
+.tok {
+    width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--ink); display: inline-flex; align-items: center; justify-content: center;
+    font-size: .72rem; font-weight: 800; position: relative; background: #fff;
+}
+.tok.used { opacity: .4; }
+.tok.used::after {
+    content: ""; position: absolute; inset: -2px;
+    background: linear-gradient(to top right, transparent calc(50% - 1px), var(--red) calc(50% - 1px), var(--red) calc(50% + 1px), transparent calc(50% + 1px));
+}
+.rr-row .btn { height: 44px; }
+.lead { font-size: .9rem; margin: 8px 0 0; }
+.lead.small { font-size: .82rem; color: var(--muted); }
+
+/* Wild item chooser */
+.pick { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--amber-l); border: 1px solid #f2d68a; font-size: .85rem; }
+.pick p { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+.pick-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.pick-row button {
+    min-height: 48px; padding: 2px; border-radius: 10px; background: #fff; border: 2px solid var(--c);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: .62rem; font-weight: 700; line-height: 1.05;
+}
+.pick-row button .ico { width: 26px; height: 26px; }
+.pick-row button[aria-pressed="true"] { background: var(--cl); box-shadow: 0 0 0 3px var(--ink); }
+.pick-row button:disabled { opacity: .35; border-style: dashed; cursor: not-allowed; }
+
+/* Market preview */
+.chg { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.chg li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--cl); border: 1.5px solid var(--c); font-size: .88rem; }
+.chg li b { font-size: 1rem; }
+.chg li .nm { flex: 1; min-width: 0; font-weight: 700; }
+.chg li small { color: var(--muted); }
+
+/* Option lists (sell, orders) */
+.opts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.opt {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 6px 10px; border-radius: 12px; border: 2px solid var(--line); background: #fff; min-height: 52px;
+    transition: transform .08s ease, border-color .15s, background .15s;
+}
+.opt:active { transform: scale(.98); }
+.opt .nm { flex: 1; min-width: 0; font-weight: 700; font-size: .92rem; }
+.opt .nm small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+.opt .val { font-size: 1.25rem; font-weight: 800; white-space: nowrap; }
+.opt .val.best::after { content: "Best"; display: block; font-size: .62rem; font-weight: 800; color: var(--ok); text-align: right; text-transform: uppercase; }
+.opt[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-l); box-shadow: 0 0 0 3px rgba(163, 53, 94, .22); }
+.opt .ico { width: 34px; height: 34px; }
+.olet {
+    flex: none; width: 46px; min-height: 40px; border-radius: 8px; border: 1.5px solid var(--ink); background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-weight: 800;
+}
+.olet small { font-size: .7rem; font-weight: 700; color: var(--muted); }
+.osym { font-size: 1.15rem; font-weight: 800; min-width: 2.6em; text-align: center; }
+.feas { font-size: .74rem; font-weight: 700; border-radius: 6px; padding: 1px 6px; display: inline-block; margin-top: 2px; }
+.feas.yes { color: #1e6b3b; background: var(--ok-l); }
+.feas.no { color: #8a5a00; background: var(--amber-l); }
+
+/* Fill custom orders */
+.fill { margin-top: 12px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); background: #fbf7ee; }
+.fill-head { display: flex; align-items: center; gap: 10px; }
+.fill-head .nm { flex: 1; min-width: 0; font-weight: 700; font-size: .92rem; }
+.fill-head .nm small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+.fill-head .st { font-weight: 800; font-size: .9rem; white-space: nowrap; }
+.fill-head .st.done { color: var(--ok); }
+.fill-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.fbtn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; min-height: 64px;
+    border-radius: 10px; border: 2px solid var(--line); background: #fff; font-size: .66rem; font-weight: 700; line-height: 1.1; text-align: center;
+}
+.fbtn .ico { width: 26px; height: 26px; }
+.fbtn small { font-weight: 600; color: var(--muted); font-size: .64rem; }
+.fbtn[aria-pressed="true"] { border-color: var(--c); background: var(--cl); box-shadow: 0 0 0 2px var(--c); }
+.fbtn[aria-pressed="true"] small { color: var(--ink); }
+.fbtn:disabled { opacity: .35; border-style: dashed; cursor: not-allowed; }
+.fill-tools { display: flex; justify-content: flex-end; margin-top: 6px; }
+.linkbtn { border: none; background: none; color: var(--brand-d); font-weight: 700; font-size: .82rem; min-height: 44px; padding: 0 6px; text-decoration: underline; }
+
+/* ---------- Inventory ---------- */
+.inv { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.icol {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px 8px; border-radius: 10px; background: #f6f1e6;
+    border: 1.5px solid transparent; min-width: 0;
+}
+.icol.hot { background: var(--cl); border-color: var(--c); }
+.icol .ico { width: 34px; height: 34px; }
+.icol .nm { font-size: .66rem; font-weight: 700; line-height: 1.1; text-align: center; min-height: 2.2em; display: flex; align-items: center; }
+.icol .full { font-size: .6rem; font-weight: 800; color: #8a5a00; background: var(--amber-l); border-radius: 5px; padding: 0 4px; }
+.slots { display: grid; grid-template-columns: repeat(2, 22px); gap: 4px; justify-content: center; }
+.slot { position: relative; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--c); }
+.slot svg { width: 14px; height: 14px; }
+.slot.e { opacity: .3; }
+.slot.e svg { filter: grayscale(1); }
+.slot.s { background: var(--cl); box-shadow: 0 0 0 2px var(--c); }
+.slot.p { background: #fff; box-shadow: 0 0 0 2px var(--brand); animation: blink 1s ease-in-out infinite; }
+.slot.x, .slot.o { opacity: .55; box-shadow: 0 0 0 1.5px #a99f8b; }
+.slot.x svg, .slot.o svg { filter: grayscale(1); opacity: .6; }
+.slot.x::after, .slot.o::after, .slot.q::after {
+    content: ""; position: absolute; inset: 1px; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), var(--xc, #4b4538) calc(50% - 1px), var(--xc, #4b4538) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), var(--xc, #4b4538) calc(50% - 1px), var(--xc, #4b4538) calc(50% + 1px), transparent calc(50% + 1px));
+}
+.slot.o { --xc: var(--brand); opacity: .75; }
+.slot.q { background: var(--brand-l); box-shadow: 0 0 0 2px var(--brand); --xc: var(--brand); }
+.slot.new { animation: pop .35s ease-out; }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: none; } }
+@keyframes blink { 50% { opacity: .45; } }
+.icol .cnt { font-size: .66rem; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; }
+.icol .cnt span { display: block; white-space: nowrap; }
+.icol .cnt b { color: var(--ink); font-size: .95rem; display: block; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: .74rem; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 5px; }
+.key .slot { --c: #8f8572; --cl: #eee8da; width: 16px; height: 16px; }
+
+/* ---------- Market prices ---------- */
+.mkt { display: flex; flex-direction: column; gap: 4px; }
+.mrow { display: grid; grid-template-columns: 22px 28px repeat(9, minmax(0, 1fr)); align-items: center; gap: 2px; padding: 3px 2px; border-radius: 10px; }
+.mrow .ico { width: 26px; height: 26px; }
+.mrow.hot { background: var(--cl); box-shadow: inset 0 0 0 1.5px var(--c); }
+.pc { position: relative; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .92rem; border-radius: 50%; }
+.pc sup { font-size: .6em; margin-right: 1px; font-weight: 600; }
+.pc.past { color: #b4aa96; }
+.pc.past::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #a99f8b calc(50% - 1px), #a99f8b calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), #a99f8b calc(50% - 1px), #a99f8b calc(50% + 1px), transparent calc(50% + 1px));
+}
+.pc.cur { box-shadow: inset 0 0 0 2.5px var(--c); background: #fff; color: var(--ink); font-size: 1rem; width: 32px; margin: 0 auto; }
+.pc.next { box-shadow: inset 0 0 0 2px var(--brand); background: var(--brand-l); width: 32px; margin: 0 auto; animation: blink 1s ease-in-out infinite; }
+.pc.mid { outline: 2px dashed var(--brand); outline-offset: -2px; width: 32px; margin: 0 auto; }
+.mkt-note { font-size: .76rem; color: var(--muted); margin: 8px 2px 0; }
+
+/* ---------- Sales record ---------- */
+.days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.day {
+    border: 1.5px solid var(--line); border-radius: 10px; background: #fff; padding: 4px 4px 5px; min-height: 58px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px;
+}
+.day .dt { font-size: .64rem; font-weight: 700; color: var(--muted); }
+.day .dv { font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 3px; }
+.day .dv .ico { width: 18px; height: 18px; }
+.day .dv.none { color: #c7bda8; font-weight: 600; }
+.day.now { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(163, 53, 94, .2); }
+.ords { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.ord {
+    display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; padding: 6px 8px; min-height: 52px;
+}
+.ord .olet { width: 38px; min-height: 36px; }
+.ord .on { flex: 1; min-width: 0; font-size: .72rem; color: var(--muted); line-height: 1.2; }
+.ord .on b { display: block; color: var(--ink); font-size: .95rem; }
+.ord.now { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(163, 53, 94, .2); }
+.total { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 2px solid var(--line); margin-top: 10px; padding: 8px 4px 0; }
+.total .tt { font-weight: 800; }
+.total .tt small { display: block; font-weight: 600; color: var(--muted); font-size: .78rem; }
+.total b { font-size: 1.5rem; }
+.oref-title { font-size: .78rem; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+.oref { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.oref div { border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; text-align: center; padding: 4px 2px; font-size: .62rem; line-height: 1.15; color: var(--muted); }
+.oref div b { display: block; font-size: .8rem; color: var(--ink); }
+.oref div .s { display: block; font-size: 1rem; font-weight: 800; color: var(--ink); }
+
+/* ---------- Action bar ---------- */
+.actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    background: rgba(255, 253, 248, .97); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.ab-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.status { flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; }
+.status small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+.btn {
+    border: none; border-radius: 12px; padding: 0 16px; height: 48px; font-weight: 700; white-space: nowrap;
+}
+.btn.primary { background: var(--brand); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--brand-d); }
+.btn.secondary { background: #fff; border: 1px solid var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #f6f1e6; }
+.btn.danger { background: var(--red); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.pulse:not(:disabled) { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(163, 53, 94, .45); } 50% { box-shadow: 0 0 0 6px rgba(163, 53, 94, 0); } }
+@media (max-width: 400px) {
+    .ab-inner .btn { padding: 0 12px; }
+    .status { font-size: .85rem; }
+}
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; bottom: calc(var(--bar-h) + 22px + env(safe-area-inset-bottom)); z-index: 60;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 480px); width: max-content;
+    padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600;
+    background: #2d2a24; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal.open ~ .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+.toast.warn { background: var(--red); }
+.toast.good { background: var(--brand-d); }
+
+/* ---------- Modals ---------- */
+.modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(30, 24, 14, .45);
+}
+.modal.open { display: flex; animation: fade .18s ease-out; }
+.sheet {
+    background: var(--panel); width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: up .22s ease-out;
+}
+@media (min-width: 640px) {
+    .modal { align-items: center; padding: 20px; }
+    .sheet { border-radius: 18px; padding: 22px; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(30px); opacity: .5; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 1.25rem; }
+.close-x { border: none; background: #f1ead9; border-radius: 10px; width: 44px; height: 44px; font-size: 1.1rem; flex: none; }
+.sheet p { margin: 6px 0; }
+.sheet h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sheet ol, .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet li { margin: 4px 0; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+table.simple { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0; }
+table.simple th, table.simple td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: middle; }
+table.simple th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+table.simple td.num, table.simple th.num { text-align: right; white-space: nowrap; }
+table.simple .ico { width: 22px; height: 22px; margin-right: 6px; }
+.iname { display: inline-flex; align-items: center; font-weight: 600; }
+
+.final { text-align: center; padding: 8px 0 4px; }
+.final .big { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--brand); }
+.final .rank { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+.final .why { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.ladder div { text-align: center; border-radius: 10px; padding: 6px 2px; background: #f3ecdc; font-size: .78rem; color: var(--muted); }
+.ladder div b { display: block; font-size: .85rem; color: var(--ink); }
+.ladder div.on { background: var(--brand); color: #f8dbe6; }
+.ladder div.on b { color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Item pictures. Each item has its own shape and colour. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="it0" viewBox="0 0 24 24">
+            <g fill="#f08c1a"><path d="M12 .8c.9 1 1.2 1.7 1.2 2.3a1.2 1.2 0 0 1-2.4 0c0-.6.3-1.3 1.2-2.3z"/><path d="M5.6 5.3c.7.8 1 1.4 1 1.9a1 1 0 0 1-2 0c0-.5.3-1.1 1-1.9z"/><path d="M18.4 5.3c.7.8 1 1.4 1 1.9a1 1 0 0 1-2 0c0-.5.3-1.1 1-1.9z"/></g>
+            <g fill="#fffaf0" stroke="currentColor" stroke-width=".8"><rect x="11" y="4.4" width="2" height="3.6" rx=".3"/><rect x="4.8" y="8.4" width="1.6" height="2.8" rx=".3"/><rect x="17.6" y="8.4" width="1.6" height="2.8" rx=".3"/></g>
+            <g fill="currentColor"><rect x="9.8" y="8" width="4.4" height="1.3" rx=".6"/><rect x="11.3" y="9" width="1.4" height="10.5"/><path d="M8.6 22.4h6.8l-1.6-3h-3.6z"/>
+            <rect x="3.8" y="11.2" width="3.6" height="1.1" rx=".5"/><rect x="5" y="12" width="1.2" height="7.8"/><path d="M2.6 22.4h5.4l-1.3-2.6H3.9z"/>
+            <rect x="16.6" y="11.2" width="3.6" height="1.1" rx=".5"/><rect x="17.8" y="12" width="1.2" height="7.8"/><path d="M16 22.4h5.4l-1.3-2.6h-2.8z"/></g>
+        </symbol>
+        <symbol id="it1" viewBox="0 0 24 24">
+            <g fill="currentColor"><circle cx="6.6" cy="4.6" r="2.4"/><circle cx="17.4" cy="4.6" r="2.4"/><circle cx="12" cy="8.4" r="5.4"/><ellipse cx="12" cy="17.6" rx="5.6" ry="5"/><circle cx="5.6" cy="14.6" r="2"/><circle cx="18.4" cy="14.6" r="2"/><circle cx="7" cy="20.8" r="2.4"/><circle cx="17" cy="20.8" r="2.4"/></g>
+            <g fill="#f6dfbf"><circle cx="6.6" cy="4.6" r="1.1"/><circle cx="17.4" cy="4.6" r="1.1"/><ellipse cx="12" cy="10.3" rx="2.4" ry="1.8"/><ellipse cx="12" cy="18" rx="3.2" ry="3"/></g>
+            <g fill="#2d2a24"><circle cx="9.9" cy="7.6" r=".8"/><circle cx="14.1" cy="7.6" r=".8"/><ellipse cx="12" cy="9.7" rx=".9" ry=".65"/></g>
+        </symbol>
+        <symbol id="it2" viewBox="0 0 24 24">
+            <ellipse cx="12" cy="19.4" rx="10.4" ry="2.4" fill="currentColor" opacity=".55"/>
+            <path d="M17.4 9.6h1.4a2.9 2.9 0 0 1 0 5.8h-2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M3.6 8.6h14.6v2.6a7.3 7.3 0 0 1-14.6 0z" fill="currentColor"/>
+            <circle cx="8" cy="12.6" r="1" fill="#f7c8d8"/><circle cx="11.4" cy="13.8" r="1" fill="#f7c8d8"/><circle cx="14.4" cy="11.8" r="1" fill="#f7c8d8"/>
+            <path d="M8.8 2.2c-1 1.4 1 2 0 3.6M12.6 2.2c-1 1.4 1 2 0 3.6" fill="none" stroke="#9aa7b4" stroke-width="1" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="it3" viewBox="0 0 24 24">
+            <g fill="none" stroke="#3f8a3a" stroke-width="1.1" stroke-linecap="round"><path d="M12 12 7.4 4.6M12 12V2.8M12 12l4.8-6.4M12 12 5.4 8.6"/></g>
+            <g fill="#f27ba6"><ellipse cx="7.2" cy="4" rx="1.3" ry="1.8" transform="rotate(-30 7.2 4)"/><ellipse cx="12" cy="2.2" rx="1.2" ry="1.8"/><ellipse cx="17.2" cy="5" rx="1.3" ry="1.8" transform="rotate(35 17.2 5)"/><ellipse cx="5" cy="8.4" rx="1.2" ry="1.6" transform="rotate(-60 5 8.4)"/></g>
+            <path d="M10.6 10.6h2.8L18 22.6H6z" fill="currentColor"/>
+            <path d="M11.2 12.4 8.6 21" stroke="#fff" stroke-width=".9" opacity=".5"/>
+        </symbol>
+        <symbol id="it4" viewBox="0 0 24 24">
+            <path d="M12 11V5.4" stroke="#3f8a3a" stroke-width="1.2"/>
+            <path d="M12 8.6c1.6-1.6 3-1.4 3.6-.8-1 .9-2.2 1.2-3.6.8z" fill="#3f8a3a"/>
+            <g fill="#e0457b"><circle cx="12" cy="2.4" r="1.5"/><circle cx="14.2" cy="4" r="1.5"/><circle cx="13.4" cy="6.4" r="1.5"/><circle cx="10.6" cy="6.4" r="1.5"/><circle cx="9.8" cy="4" r="1.5"/></g>
+            <circle cx="12" cy="4.4" r="1.1" fill="#f6c343"/>
+            <path d="M10 10.4h4v1.8c3.2 1.2 5 3.6 5 6 0 2.8-2.6 4.4-7 4.4s-7-1.6-7-4.4c0-2.4 1.8-4.8 5-6z" fill="currentColor"/>
+            <path d="M8 15.6c-.6 1.2-.6 2.6 0 3.6" stroke="#fff" stroke-width=".9" fill="none" opacity=".55"/>
+        </symbol>
+        <symbol id="it5" viewBox="0 0 24 24">
+            <path d="M12 12.2V2.6M12 9 7.4 4.4M12 7.4l4.6-3.6" stroke="#4f8a5a" stroke-width="1" fill="none"/>
+            <g fill="#7fb58a"><circle cx="12" cy="2.6" r="1.4"/><circle cx="10.4" cy="5.6" r="1.3"/><circle cx="13.6" cy="5" r="1.3"/><circle cx="7.4" cy="4.4" r="1.4"/><circle cx="9" cy="7.4" r="1.2"/><circle cx="16.6" cy="3.8" r="1.4"/><circle cx="15" cy="6.6" r="1.2"/></g>
+            <rect x="8.6" y="10.4" width="6.8" height="12.2" rx="1.2" fill="currentColor"/>
+            <rect x="8.2" y="10" width="7.6" height="1.4" rx=".6" fill="currentColor"/>
+            <path d="M10.2 12.6v8" stroke="#fff" stroke-width=".9" opacity=".5"/>
+        </symbol>
+    </defs>
+</svg>
+
+<header class="topbar">
+    <a class="brand" href="../" title="All games" aria-label="The Little Flower Shop. Back to all games"><span aria-hidden="true">💐</span><span class="bt">Little Flower Shop</span></a>
+    <div class="turn">
+        <div class="turn-label" id="turnLabel">Turn 1 of 10</div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+    <button class="pill" id="scorePill" title="Show your sales">$0</button>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="newBtn" aria-label="New game">New</button>
+</header>
+
+<main class="layout">
+    <!-- On phones both columns use display: contents and the grid areas set the order for each step. -->
+    <div class="col col-l">
+        <section class="card" id="invCard" aria-label="Inventory">
+            <div class="card-head"><h2>Inventory</h2><small id="invNote">10 of each item</small></div>
+            <div class="inv" id="inv"></div>
+            <div class="key">
+                <span><i class="slot e" style="box-shadow:0 0 0 1.5px #8f8572;opacity:.5"></i>Empty</span>
+                <span><i class="slot s"></i>In stock</span>
+                <span><i class="slot x" style="opacity:.8"></i>Sold</span>
+                <span><i class="slot o" style="opacity:1"></i>Used for an order</span>
+            </div>
+        </section>
+        <section class="card" id="mktCard" aria-label="Market prices">
+            <div class="card-head"><h2>Market prices</h2><small>The circled price is the price now</small></div>
+            <div class="mkt" id="mkt"></div>
+            <p class="mkt-note" id="mktNote"></p>
+        </section>
+    </div>
+
+    <div class="col col-r">
+        <section class="card" id="actCard" aria-label="This step"></section>
+        <section class="card" id="salesCard" aria-label="Sales record">
+            <div class="card-head"><h2>Daily sales</h2><small>One sale each turn</small></div>
+            <div class="days" id="days"></div>
+            <div class="ords" id="ords"></div>
+            <div class="total" id="total"></div>
+            <div class="oref-title">Custom orders. Choose one on turn 4 and one on turn 7.</div>
+            <div class="oref" id="oref"></div>
+        </section>
+    </div>
+</main>
+
+<div class="actionbar">
+    <div class="ab-inner">
+        <div class="status" id="status" aria-live="polite"></div>
+        <button class="btn secondary" id="undoBtn">Undo</button>
+        <button class="btn primary" id="mainBtn">Stock items</button>
+    </div>
+</div>
+
+<!-- How to play -->
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="rulesTitle">How to play The Little Flower Shop</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>Sell flowers and gifts to your customers. The game lasts ten turns. Each turn you stock items, watch market prices change and sell one type of item. Earn the most money you can.</p>
+
+        <h3>Step 1: Get inventory</h3>
+        <ul>
+            <li>Roll four dice. The app rolls for you.</li>
+            <li>Choose three of the four dice. For each chosen die, circle one item in that die's column. Two dice of the same number circle two items.</li>
+            <li>When every item in a column is circled, that die number is wild. Use the die to circle any other item.</li>
+            <li>You have three rerolls for the whole game. A reroll lets you roll any or all of the dice again.</li>
+        </ul>
+
+        <h3>Step 2: Market prices change</h3>
+        <ul>
+            <li>Roll two dice. For each die, cross out the circled price in that item's row and circle the next price.</li>
+            <li>If both dice show the same number, that price moves twice.</li>
+            <li>You may use a reroll to roll one or both dice again.</li>
+        </ul>
+
+        <h3>Step 3: Sell</h3>
+        <ul>
+            <li>Choose one type of item in your inventory and sell all of them. You must sell exactly one type.</li>
+            <li>The sale is worth the number of items times that item's current price. Write it in the next Daily Sales space.</li>
+        </ul>
+
+        <h3>Step 4: Custom orders (turns 4 and 7 only)</h3>
+        <p>After you sell on turns 4 and 7, choose one custom order. You can fill it only at the end of the game.</p>
+        <table class="simple">
+            <tr><th>Order</th><th>Requirement</th><th class="num">Value</th></tr>
+            <tr><td><b>A</b> 5≠</td><td>One each of five different items</td><td class="num">$15</td></tr>
+            <tr><td><b>B</b> 4≠</td><td>One each of four different items</td><td class="num">$10</td></tr>
+            <tr><td><b>C</b> 2&amp;2</td><td>Two pairs of two different items</td><td class="num">$9</td></tr>
+            <tr><td><b>D</b> 3=</td><td>Three of the same item</td><td class="num">$9</td></tr>
+            <tr><td><b>E</b> 2=</td><td>Two of the same item</td><td class="num">$5</td></tr>
+        </table>
+
+        <h3>Game end and scoring</h3>
+        <ul>
+            <li>After the sale on turn 10 you may sell items to fill your two custom orders. Each filled order earns its value.</li>
+            <li>Your total is all Daily Sales plus your filled custom orders.</li>
+        </ul>
+        <table class="simple">
+            <tr><th>Total sales</th><th>Title</th></tr>
+            <tr><td>$110 or more</td><td>Owner</td></tr>
+            <tr><td>$100 to $109</td><td>Florist</td></tr>
+            <tr><td>$90 to $99</td><td>Gardener</td></tr>
+            <tr><td>Under $90</td><td>Allergic to Pollen</td></tr>
+        </table>
+
+        <h3>How this app reads the rules</h3>
+        <ul>
+            <li>The three rerolls are shared by Step 1 and Step 2. You may use more than one reroll in the same step.</li>
+            <li>Dice are used in the order you tap them. If one die fills the last space in a column, a second die of that number is wild.</li>
+            <li>When a price track has no next price, the price stays at the last price on the track.</li>
+            <li>You may choose the same custom order on turn 4 and turn 7. Each one needs its own items.</li>
+            <li>An item can fill only one custom order. Order C needs exactly two of one item and two of a different item.</li>
+            <li>Items left in your inventory at the end earn nothing.</li>
+            <li>The book lists Gardener as $90 to $100 and Florist as $100 to $109. The app counts $100 as Florist.</li>
+        </ul>
+
+        <h3>Using this app</h3>
+        <ul>
+            <li>Step 1: tap three dice to stock them. A reroll rolls the dice you did not tap.</li>
+            <li>Step 2: tap a die to keep it. A reroll rolls the dice you did not keep.</li>
+            <li>Step 3: the app shows the value of each possible sale. Tap one, then press <strong>Sell</strong>.</li>
+            <li><strong>Undo</strong> takes back your last action. Dice come from a saved random sequence, so undo and reload give the same rolls.</li>
+            <li>Your game is saved on this device.</li>
+        </ul>
+        <div class="btn-row"><button class="btn primary" data-close>Start playing</button></div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="resultsTitle">Total sales</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="resultsBody"></div>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>View sheet</button>
+            <button class="btn primary" id="playAgain">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm new game -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet">
+        <div class="sheet-head"><h2 id="confirmTitle">Start a new game?</h2></div>
+        <p>Your current shop will be lost.</p>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>Keep playing</button>
+            <button class="btn danger" id="confirmNew">New game</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ================= Rules data (from the game sheet) =================
+const TURNS = 10;
+const SLOTS = 10;          // items printed in each inventory column
+const REROLLS = 3;
+const ORDER_TURNS = [4, 7];
+// Inventory columns, one per die number.
+const ITEMS = [
+    { name: 'Candlesticks', short: 'Candles' },
+    { name: 'Teddy bear', short: 'Teddy bear' },
+    { name: 'Teacup', short: 'Teacup' },
+    { name: 'Cone vase', short: 'Cone vase' },
+    { name: 'Round vase', short: 'Round vase' },
+    { name: 'Tall vase', short: 'Tall vase' },
+];
+// Market price tracks. The first value is the circled starting price.
+const TRACKS = [
+    [1, 3, 1, 4, 2, 1, 5, 2, 1],
+    [1, 4, 2, 1, 4, 1, 2, 5, 1],
+    [2, 1, 3, 2, 5, 1, 3, 2, 1],
+    [2, 3, 1, 4, 2, 1, 6, 2, 1],
+    [3, 1, 3, 1, 2, 5, 1, 4, 1],
+    [3, 1, 4, 1, 5, 2, 1, 5, 1],
+];
+const LAST = TRACKS[0].length - 1;
+const ORDERS = {
+    A: { value: 15, types: 5, each: 1, sym: '5≠', label: '5 different items', text: 'One each of five different items' },
+    B: { value: 10, types: 4, each: 1, sym: '4≠', label: '4 different items', text: 'One each of four different items' },
+    C: { value: 9, types: 2, each: 2, sym: '2&2', label: '2 different pairs', text: 'Two pairs of two different items' },
+    D: { value: 9, types: 1, each: 3, sym: '3=', label: '3 of the same item', text: 'Three of the same item' },
+    E: { value: 5, types: 1, each: 2, sym: '2=', label: '2 of the same item', text: 'Two of the same item' },
+};
+const LETTERS = Object.keys(ORDERS);
+const TITLES = [
+    { min: 110, name: 'Owner', range: '$110+' },
+    { min: 100, name: 'Florist', range: '$100–109' },
+    { min: 90, name: 'Gardener', range: '$90–99' },
+    { min: -Infinity, name: 'Allergic to Pollen', range: 'Under $90' },
+];
+const STEPS = ['stock', 'market', 'sell', 'order', 'fill', 'over'];
+
+// ================= Pure rules helpers =================
+const price = (pos, i) => TRACKS[i][pos[i]];
+const stockOf = (g, i) => g.filled[i] - g.crossed[i];
+const saleValue = (n, p) => n * p;
+// Price changes for a market roll. Doubles move a track twice. A track never moves past its last price.
+function marketChanges(pos, dice) {
+    const cnt = [0, 0, 0, 0, 0, 0];
+    dice.forEach(d => cnt[d - 1]++);
+    const out = [];
+    cnt.forEach((c, i) => {
+        if (!c) return;
+        const path = [pos[i]];
+        for (let k = 0; k < c; k++) path.push(Math.min(LAST, path[path.length - 1] + 1));
+        out.push({ item: i, steps: c, from: pos[i], to: path[path.length - 1], path });
+    });
+    return out;
+}
+// picks: list of item indices, one per type used. Each type gives ORDERS[letter].each items.
+function checkOrder(letter, picks) {
+    const o = ORDERS[letter];
+    return !!o && picks.length === o.types && new Set(picks).size === picks.length;
+}
+// Could the stock fill this order by itself?
+function canFill(letter, stock) {
+    const o = ORDERS[letter];
+    return stock.filter(n => n >= o.each).length >= o.types;
+}
+function scoreGame(g) {
+    const daily = g.sales.reduce((s, x) => s + (x ? x.value : 0), 0);
+    const orders = g.fills.reduce((s, x) => s + (x ? x.value : 0), 0);
+    return { daily, orders, total: daily + orders };
+}
+const titleFor = total => TITLES.find(t => total >= t.min).name;
+
+// ================= Seeded dice =================
+// mulberry32. The generator state lives in the saved game, so undo and reload replay the same rolls.
+function rand() {
+    let t = (game.rng = (game.rng + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const d6 = () => Math.floor(rand() * 6) + 1;
+function newSeed() {
+    try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (err) { return Math.floor(Math.random() * 4294967296); }
+}
+
+// ================= Game state =================
+const SAVE_KEY = 'flowershop.save.v1';
+const RULES_KEY = 'flowershop.seenRules';
+let game = null;
+let history = [];
+const ui = { pick: [], wild: {}, keep: [], sell: null, order: null, fill: [[], []], lastSeq: -1, fresh: [], resultsShown: false };
+
+function newGame(seed) {
+    game = {
+        v: 1,
+        seed: (seed == null ? newSeed() : seed) >>> 0,
+        rng: 0,
+        turn: 1,
+        step: 'stock',
+        dice: [],
+        rolled: [],
+        rollSeq: 0,
+        rerolls: REROLLS,
+        filled: [0, 0, 0, 0, 0, 0],
+        crossed: [0, 0, 0, 0, 0, 0],
+        pos: [0, 0, 0, 0, 0, 0],
+        sales: Array(TURNS).fill(null),
+        orders: [null, null],
+        fills: [null, null],
+        orderUse: [0, 0, 0, 0, 0, 0],
+        lastMarket: null,
+    };
+    game.rng = game.seed;
+    rollDice(4);
+    history = [];
+    resetUi();
+    ui.lastSeq = -1; ui.resultsShown = false;
+    closeAllModals();
+    render();
+}
+function resetUi() { ui.pick = []; ui.wild = {}; ui.keep = []; ui.sell = null; ui.order = null; ui.fill = [[], []]; ui.fresh = []; }
+function rollDice(n) {
+    game.dice = Array.from({ length: n }, d6);
+    game.rolled = game.dice.map((_, i) => i);
+    game.rollSeq++;
+}
+function pushHistory() {
+    history.push(JSON.stringify(game));
+    if (history.length > 80) history.shift();
+}
+function undo() {
+    if (!history.length) return;
+    game = JSON.parse(history.pop());
+    resetUi();
+    ui.lastSeq = game.rollSeq;
+    ui.resultsShown = false;
+    closeAllModals();
+    render();
+    toast('Last action taken back.');
+}
+
+// ---------- Step 1: stock ----------
+// Dice are used in the order the player taps them. A die whose column is full is wild.
+function assignments() {
+    const room = game.filled.map(f => SLOTS - f);
+    return ui.pick.map(i => {
+        const n = game.dice[i] - 1;
+        if (room[n] > 0) { room[n]--; return { die: i, item: n, wild: false }; }
+        const before = room.slice();
+        const w = ui.wild[i];
+        if (w != null && w !== n && room[w] > 0) { room[w]--; return { die: i, item: w, wild: true, before }; }
+        return { die: i, item: null, wild: true, before };
+    });
+}
+// Would this unpicked die be wild if it were tapped now?
+function dieIsWild(i) {
+    const room = game.filled.map(f => SLOTS - f);
+    for (const a of assignments()) if (a.item != null) room[a.item]--;
+    return room[game.dice[i] - 1] <= 0;
+}
+function stockReady(asg) { return asg.length === 3 && asg.every(a => a.item != null); }
+function commitStock() {
+    if (game.step !== 'stock') return false;
+    const asg = assignments();
+    if (!stockReady(asg)) return false;
+    pushHistory();
+    ui.fresh = [];
+    for (const a of asg) { ui.fresh.push(a.item + ':' + game.filled[a.item]); game.filled[a.item]++; }
+    game.step = 'market';
+    rollDice(2);
+    const names = asg.map(a => ITEMS[a.item].name);
+    resetUiKeepFresh();
+    render();
+    toast(`Stocked ${listJoin(names)}.`, 'good');
+    return true;
+}
+function resetUiKeepFresh() { const f = ui.fresh; resetUi(); ui.fresh = f; }
+
+// ---------- Rerolls ----------
+function rerollTargets() {
+    if (game.step === 'stock') return game.dice.map((_, i) => i).filter(i => !ui.pick.includes(i));
+    if (game.step === 'market') return game.dice.map((_, i) => i).filter(i => !ui.keep.includes(i));
+    return [];
+}
+function reroll() {
+    const t = rerollTargets();
+    if (game.rerolls <= 0 || !t.length) return false;
+    pushHistory();
+    for (const i of t) game.dice[i] = d6();
+    game.rolled = t;
+    game.rollSeq++;
+    game.rerolls--;
+    if (game.step === 'stock') { for (const i of t) delete ui.wild[i]; }
+    ui.fresh = [];
+    render();
+    toast(`Rerolled ${t.length} ${t.length === 1 ? 'die' : 'dice'}. ${game.rerolls} reroll${game.rerolls === 1 ? '' : 's'} left.`);
+    return true;
+}
+
+// ---------- Step 2: market ----------
+function commitMarket() {
+    if (game.step !== 'market') return false;
+    pushHistory();
+    const ch = marketChanges(game.pos, game.dice);
+    for (const c of ch) game.pos[c.item] = c.to;
+    game.lastMarket = { turn: game.turn, dice: game.dice.slice(), changes: ch };
+    game.step = 'sell';
+    resetUi();
+    render();
+    return true;
+}
+
+// ---------- Step 3: sell ----------
+function sellOptions() {
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+        const n = stockOf(game, i);
+        if (n > 0) { const p = price(game.pos, i); out.push({ item: i, n, price: p, value: saleValue(n, p) }); }
+    }
+    return out;
+}
+function commitSell(item) {
+    if (game.step !== 'sell') return false;
+    const o = sellOptions().find(x => x.item === item);
+    if (!o) return false;
+    pushHistory();
+    game.sales[game.turn - 1] = o;
+    game.crossed[item] = game.filled[item];
+    if (ORDER_TURNS.includes(game.turn)) game.step = 'order';
+    else endTurn();
+    resetUi();
+    render();
+    toast(`Sold ${ITEMS[item].name} × ${o.n} for $${o.value}.`, 'good');
+    return true;
+}
+function endTurn() {
+    if (game.turn >= TURNS) { game.step = 'fill'; return; }
+    game.turn++;
+    game.step = 'stock';
+    rollDice(4);
+}
+
+// ---------- Step 4: choose a custom order ----------
+function commitOrder(letter) {
+    if (game.step !== 'order' || !ORDERS[letter]) return false;
+    pushHistory();
+    game.orders[ORDER_TURNS.indexOf(game.turn)] = letter;
+    endTurn();
+    resetUi();
+    render();
+    toast(`Custom order ${letter} chosen.`, 'good');
+    return true;
+}
+
+// ---------- Game end: fill custom orders ----------
+function fillAvail(k, i) {
+    const other = 1 - k;
+    const usedOther = game.orders[other] && ui.fill[other].includes(i) ? ORDERS[game.orders[other]].each : 0;
+    return stockOf(game, i) - usedOther;
+}
+function fillValid(k) { return !!game.orders[k] && checkOrder(game.orders[k], ui.fill[k]); }
+function toggleFill(k, i) {
+    const letter = game.orders[k];
+    if (!letter) return;
+    const o = ORDERS[letter];
+    const list = ui.fill[k];
+    const at = list.indexOf(i);
+    if (at >= 0) { list.splice(at, 1); render(); return; }
+    if (fillAvail(k, i) < o.each) {
+        toast(`Order ${letter} needs ${o.each} of each item. You do not have enough ${ITEMS[i].name}.`, 'warn');
+        return;
+    }
+    if (list.length >= o.types) {
+        if (o.types === 1) list.length = 0;
+        else { toast(`Order ${letter} takes ${o.types} item types. Tap a chosen item to remove it first.`, 'warn'); return; }
+    }
+    list.push(i);
+    render();
+}
+function commitFill() {
+    if (game.step !== 'fill') return false;
+    pushHistory();
+    for (let k = 0; k < 2; k++) {
+        const letter = game.orders[k];
+        if (letter && fillValid(k)) {
+            const o = ORDERS[letter];
+            const items = ui.fill[k].slice();
+            for (const i of items) { game.crossed[i] += o.each; game.orderUse[i] += o.each; }
+            game.fills[k] = { letter, items, each: o.each, value: o.value };
+        } else {
+            game.fills[k] = { letter, items: [], each: 0, value: 0 };
+        }
+    }
+    game.step = 'over';
+    resetUi();
+    render();
+    setTimeout(() => { if (game.step === 'over' && !ui.resultsShown) openResults(); }, 450);
+    return true;
+}
+
+// ================= Helpers =================
+const $ = s => document.querySelector(s);
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieHTML(v, cls = '', label = true) {
+    let h = '';
+    for (let i = 0; i < 9; i++) h += `<span class="${PIPS[v].includes(i) ? 'pip' : ''}"></span>`;
+    return `<div class="die ${cls}" ${label ? `role="img" aria-label="Die showing ${v}"` : 'aria-hidden="true"'}>${h}</div>`;
+}
+const icon = (i, cls = '') => `<span class="ico it${i} ${cls}" aria-hidden="true"><svg><use href="#it${i}"/></svg></span>`;
+function listJoin(a) { return a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+function toast(msg, type = '') {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.className = `toast ${type}`; }, 2600);
+}
+function openModal(id) { $('#' + id).classList.add('open'); const f = $('#' + id).querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+function closeModal(id) { $('#' + id).classList.remove('open'); }
+function closeAllModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+const stockArr = () => [0, 1, 2, 3, 4, 5].map(i => stockOf(game, i));
+const stepNo = () => ({ stock: 1, market: 2, sell: 3, order: 4 })[game.step];
+
+// ================= Rendering =================
+function render() {
+    for (const s of STEPS) document.body.classList.toggle('st-' + s, game.step === s);
+    renderHeader();
+    renderAction();
+    renderInventory();
+    renderMarket();
+    renderSales();
+    renderActionBar();
+    save();
+}
+
+function renderHeader() {
+    let label;
+    if (game.step === 'over') label = 'Game over';
+    else if (game.step === 'fill') label = 'Game end · Fill custom orders';
+    else label = `Turn ${game.turn} of ${TURNS} · Step ${stepNo()} of ${ORDER_TURNS.includes(game.turn) ? 4 : 3}`;
+    $('#turnLabel').textContent = label;
+    let p = '';
+    const done = game.step === 'fill' || game.step === 'over' ? TURNS : game.turn - 1;
+    for (let i = 0; i < TURNS; i++) p += `<i class="${i < done ? 'done' : i === done ? 'now' : ''}"></i>`;
+    $('#progress').innerHTML = p;
+    const sc = scoreGame(game);
+    $('#scorePill').textContent = `$${sc.total}`;
+    $('#scorePill').setAttribute('aria-label', `Total sales $${sc.total}. Show sales`);
+}
+
+function diceAnimClass(i) {
+    return ui.lastSeq !== game.rollSeq && game.rolled.includes(i) ? 'rolling' : '';
+}
+function rerollRow() {
+    const t = rerollTargets();
+    let toks = '';
+    for (let k = 0; k < REROLLS; k++) toks += `<span class="tok ${k < REROLLS - game.rerolls ? 'used' : ''}">${k + 1}</span>`;
+    const what = game.step === 'stock'
+        ? (t.length === game.dice.length ? 'Reroll all 4 dice' : `Reroll ${t.length} ${t.length === 1 ? 'die' : 'dice'}`)
+        : (t.length === 2 ? 'Reroll both dice' : t.length === 1 ? 'Reroll 1 die' : 'Reroll');
+    const dis = game.rerolls <= 0 || !t.length;
+    return `<div class="rr-row"><span class="rr-tokens" aria-label="${game.rerolls} of 3 rerolls left">Rerolls ${toks}</span>
+        <button class="btn secondary" data-act="reroll" ${dis ? 'disabled' : ''}>${game.rerolls <= 0 ? 'No rerolls left' : what}</button></div>`;
+}
+
+function renderAction() {
+    const el = $('#actCard');
+    let h = '';
+    const st = game.step;
+    if (st === 'stock') {
+        const asg = assignments();
+        h += `<span class="step-tag">Step 1</span><div class="card-head"><h2>Get inventory</h2><small>Tap three dice</small></div><div class="dice">`;
+        game.dice.forEach((v, i) => {
+            const k = ui.pick.indexOf(i);
+            const a = k >= 0 ? asg[k] : null;
+            const wild = a ? a.wild : dieIsWild(i);
+            let lab, ic = '';
+            if (a && a.item != null) { lab = a.wild ? `Wild: ${ITEMS[a.item].short}` : ITEMS[a.item].short; ic = icon(a.item); }
+            else if (wild) { lab = a ? 'Wild: choose' : 'Wild'; ic = `<span class="ico" aria-hidden="true" style="font-weight:800;color:#8a5a00;display:flex;align-items:center;justify-content:center">★</span>`; }
+            else { lab = ITEMS[v - 1].short; ic = icon(v - 1); }
+            const aria = `Die ${i + 1} shows ${v}. ${wild ? 'Wild.' : ITEMS[v - 1].name + '.'} ${k >= 0 ? 'Picked.' : 'Not picked.'}`;
+            h += `<button class="dbtn ${wild ? 'wildd' : ''}" data-die="${i}" aria-pressed="${k >= 0}" aria-label="${aria}">
+                <span class="tick" aria-hidden="true">${k + 1}</span>${dieHTML(v, `${wild ? 'wild' : ''} ${diceAnimClass(i)}`, false)}${ic}<span class="dl">${lab}</span></button>`;
+        });
+        h += '</div>';
+        const need = 3 - ui.pick.length;
+        h += `<p class="lead">${need > 0 ? `Tap ${need} more ${need === 1 ? 'die' : 'dice'} to stock. Each die circles one item in its column.` : 'Three dice picked. Press <b>Stock items</b> to circle them.'}</p>`;
+        // Wild choosers
+        for (const a of asg) {
+            if (!a.wild) continue;
+            const v = game.dice[a.die];
+            h += `<div class="pick"><p>${dieHTML(v, 'mini wild', false)}<span>The ${ITEMS[v - 1].name} column is full, so this ${v} is wild. Choose any other item.</span></p><div class="pick-row">`;
+            for (let j = 0; j < 6; j++) {
+                const ok = j !== v - 1 && a.before[j] > 0;
+                h += `<button class="it${j}" data-wild="${a.die}:${j}" ${ok ? '' : 'disabled'} aria-pressed="${a.item === j}" aria-label="${ITEMS[j].name}${ok ? '' : ', no space'}">${icon(j)}${ITEMS[j].short}</button>`;
+            }
+            h += '</div></div>';
+        }
+        h += rerollRow();
+        h += `<p class="lead small">A reroll rolls the dice you did not tap.</p>`;
+    } else if (st === 'market') {
+        h += `<span class="step-tag">Step 2</span><div class="card-head"><h2>Market prices change</h2><small>Tap a die to keep it</small></div><div class="dice two">`;
+        game.dice.forEach((v, i) => {
+            const kept = ui.keep.includes(i);
+            h += `<button class="dbtn" data-die="${i}" aria-pressed="${kept}" aria-label="Die ${i + 1} shows ${v}, ${ITEMS[v - 1].name}. ${kept ? 'Kept.' : 'Not kept.'}">
+                <span class="tick" aria-hidden="true">✓</span>${dieHTML(v, diceAnimClass(i), false)}${icon(v - 1)}<span class="dl">${kept ? 'Kept' : ITEMS[v - 1].short}</span></button>`;
+        });
+        h += '</div><ul class="chg">';
+        for (const c of marketChanges(game.pos, game.dice)) {
+            const vals = c.path.map(p => '$' + TRACKS[c.item][p]);
+            const stuck = c.path.some((p, k) => k > 0 && p === c.path[k - 1]);
+            h += `<li class="it${c.item}">${icon(c.item)}<span class="nm">${ITEMS[c.item].name}<br><small>${c.steps === 2 ? 'Doubles: the price moves twice.' : 'The price moves once.'}${stuck ? ' The track has ended, so the price stays.' : ''}</small></span><b>${vals.join(' → ')}</b></li>`;
+        }
+        h += '</ul>';
+        h += rerollRow();
+        h += `<p class="lead small">A reroll rolls the dice you did not keep.</p>`;
+    } else if (st === 'sell') {
+        const opts = sellOptions();
+        const best = Math.max(...opts.map(o => o.value));
+        h += `<span class="step-tag">Step 3</span><div class="card-head"><h2>Sell one item type</h2><small>You sell all items of that type</small></div>`;
+        if (game.lastMarket && game.lastMarket.turn === game.turn) {
+            const parts = game.lastMarket.changes.map(c => `${ITEMS[c.item].name} $${TRACKS[c.item][c.from]} → $${TRACKS[c.item][c.to]}`);
+            h += `<p class="lead small">Price changes this turn: ${parts.join(', ')}.</p>`;
+        }
+        h += '<div class="opts">';
+        for (const o of opts) {
+            h += `<button class="opt it${o.item}" data-sell="${o.item}" aria-pressed="${ui.sell === o.item}" aria-label="Sell ${o.n} ${ITEMS[o.item].name} at $${o.price} each for $${o.value}">
+                ${icon(o.item)}<span class="nm">${ITEMS[o.item].name}<small>${o.n} in stock × $${o.price} each</small></span><span class="val ${o.value === best && opts.length > 1 ? 'best' : ''}">$${o.value}</span></button>`;
+        }
+        h += '</div>';
+    } else if (st === 'order') {
+        const stock = stockArr();
+        const k = ORDER_TURNS.indexOf(game.turn);
+        h += `<span class="step-tag">Step 4</span><div class="card-head"><h2>Choose a custom order</h2><small>Order ${k + 1} of 2</small></div>
+            <p class="lead small" style="margin-top:0">You fill it at the end of the game with items you still have.${k === 1 ? ` Your first order is ${game.orders[0]}.` : ''}</p><div class="opts">`;
+        for (const L of LETTERS) {
+            const o = ORDERS[L];
+            const can = canFill(L, stock);
+            h += `<button class="opt" data-order="${L}" aria-pressed="${ui.order === L}" aria-label="Order ${L}: ${o.text}, $${o.value}">
+                <span class="olet">${L}<small>$${o.value}</small></span><span class="osym" aria-hidden="true">${o.sym}</span>
+                <span class="nm">${o.text}<br><span class="feas ${can ? 'yes' : 'no'}">${can ? 'Your stock could fill it now' : 'Your stock could not fill it now'}</span></span></button>`;
+        }
+        h += '</div>';
+    } else if (st === 'fill') {
+        h += `<span class="step-tag">Game end</span><div class="card-head"><h2>Fill your custom orders</h2><small>Optional</small></div>
+            <p class="lead small" style="margin-top:0">Choose the items for each order. An item can fill only one order. Press <b>Finish game</b> when you are done.</p>`;
+        for (let k = 0; k < 2; k++) {
+            const L = game.orders[k];
+            if (!L) continue;
+            const o = ORDERS[L];
+            const list = ui.fill[k];
+            const ok = fillValid(k);
+            const need = o.types - list.length;
+            h += `<div class="fill"><div class="fill-head"><span class="olet">${L}<small>$${o.value}</small></span><span class="nm">${o.text}<small>Chosen on turn ${ORDER_TURNS[k]}. ${o.each > 1 ? `Each tap uses ${o.each} items.` : 'Each tap uses 1 item.'}</small></span>
+                <span class="st ${ok ? 'done' : ''}">${ok ? `Filled $${o.value}` : `${need} more`}</span></div><div class="fill-grid">`;
+            for (let i = 0; i < 6; i++) {
+                const on = list.includes(i);
+                const av = fillAvail(k, i);
+                const dis = !on && av < o.each;
+                h += `<button class="fbtn it${i}" data-fill="${k}:${i}" aria-pressed="${on}" ${dis ? 'disabled' : ''} aria-label="${ITEMS[i].name}, ${av} available${on ? ', chosen' : ''}">${icon(i)}${ITEMS[i].short}<small>${on ? `Using ${o.each}` : `Have ${Math.max(0, av)}`}</small></button>`;
+            }
+            h += `</div>${list.length ? `<div class="fill-tools"><button class="linkbtn" data-clear="${k}">Clear order ${L}</button></div>` : ''}</div>`;
+        }
+    } else {
+        const sc = scoreGame(game);
+        h += `<span class="step-tag">Game over</span><div class="card-head"><h2>Total sales $${sc.total}</h2><small>${titleFor(sc.total)}</small></div>
+            <p class="lead small" style="margin-top:0">Daily sales $${sc.daily}. Custom orders $${sc.orders}.</p>
+            <div class="btn-row"><button class="btn secondary" data-act="results">See results</button><button class="btn primary" data-act="new">Play again</button></div>`;
+    }
+    el.innerHTML = h;
+    ui.lastSeq = game.rollSeq;
+}
+
+function renderInventory() {
+    const asg = game.step === 'stock' ? assignments() : [];
+    const pend = [0, 0, 0, 0, 0, 0];
+    for (const a of asg) if (a.item != null) pend[a.item]++;
+    const fillUse = [0, 0, 0, 0, 0, 0];
+    if (game.step === 'fill') for (let k = 0; k < 2; k++) if (game.orders[k]) for (const i of ui.fill[k]) fillUse[i] += ORDERS[game.orders[k]].each;
+    const hot = new Set();
+    if (game.step === 'sell' && ui.sell != null) hot.add(ui.sell);
+    asg.forEach(a => { if (a.item != null) hot.add(a.item); });
+    const fresh = new Set(ui.fresh);
+    let h = '';
+    for (let i = 0; i < 6; i++) {
+        const f = game.filled[i], x = game.crossed[i], ou = game.orderUse[i];
+        const soldOnly = x - ou;
+        const inStock = f - x;
+        let slots = '';
+        for (let s = 0; s < SLOTS; s++) {
+            let cls;
+            if (s < soldOnly) cls = 'x';
+            else if (s < x) cls = 'o';
+            else if (s < f) {
+                cls = 's';
+                if (game.step === 'sell' && ui.sell === i) cls = 'q';
+                if (game.step === 'fill' && s < x + fillUse[i]) cls = 'q';
+            } else if (s < f + pend[i]) cls = 'p';
+            else cls = 'e';
+            if (fresh.has(i + ':' + s)) cls += ' new';
+            slots += `<i class="slot ${cls}"><svg aria-hidden="true"><use href="#it${i}"/></svg></i>`;
+        }
+        const full = f >= SLOTS;
+        const p = price(game.pos, i);
+        h += `<div class="icol it${i} ${hot.has(i) ? 'hot' : ''}" role="group" aria-label="${ITEMS[i].name}, die ${i + 1}: ${inStock} in stock, ${f} of ${SLOTS} circled, price $${p}${full ? ', column full, wild' : ''}">
+            ${dieHTML(i + 1, 'mini', false)}${icon(i)}<span class="nm">${ITEMS[i].short}</span>
+            <div class="slots">${slots}</div>
+            <div class="cnt"><b>${inStock}</b><span>in stock</span>${full ? '<span class="full">Full · wild</span>' : `<span>${SLOTS - f - pend[i]} empty</span>`}</div></div>`;
+    }
+    $('#inv').innerHTML = h;
+    const tot = stockArr().reduce((a, b) => a + b, 0);
+    $('#invNote').textContent = `${tot} item${tot === 1 ? '' : 's'} in stock`;
+    if (ui.fresh.length) setTimeout(() => { ui.fresh = []; }, 450);
+}
+
+function renderMarket() {
+    const ch = game.step === 'market' ? marketChanges(game.pos, game.dice) : [];
+    const chMap = new Map(ch.map(c => [c.item, c]));
+    let h = '';
+    for (let i = 0; i < 6; i++) {
+        const c = chMap.get(i);
+        const sel = game.step === 'sell' && ui.sell === i;
+        h += `<div class="mrow it${i} ${c || sel ? 'hot' : ''}" role="group" aria-label="${ITEMS[i].name} price $${price(game.pos, i)}${c ? `, changing to $${TRACKS[i][c.to]}` : ''}">${dieHTML(i + 1, 'mini', false)}${icon(i)}`;
+        TRACKS[i].forEach((v, k) => {
+            let cls = '';
+            if (k < game.pos[i]) cls = 'past';
+            else if (k === game.pos[i]) cls = 'cur';
+            if (c && k > game.pos[i] && k <= c.to) cls = k === c.to ? 'next' : 'mid';
+            h += `<span class="pc ${cls}"><sup>$</sup>${v}</span>`;
+        });
+        h += '</div>';
+    }
+    $('#mkt').innerHTML = h;
+    $('#mktNote').textContent = game.step === 'market'
+        ? 'Blinking prices show where each rolled price will move.'
+        : 'Each turn two dice move the prices of the items they show.';
+}
+
+function renderSales() {
+    let h = '';
+    const live = game.step !== 'fill' && game.step !== 'over';
+    for (let t = 0; t < TURNS; t++) {
+        const s = game.sales[t];
+        const now = live && t === game.turn - 1;
+        h += `<div class="day ${now ? 'now' : ''}" aria-label="Turn ${t + 1}: ${s ? `${s.n} ${ITEMS[s.item].name} for $${s.value}` : 'no sale yet'}"><span class="dt">Turn ${t + 1}</span>
+            <span class="dv ${s ? '' : 'none'}">${s ? `${icon(s.item)}$${s.value}` : '$'}</span></div>`;
+    }
+    $('#days').innerHTML = h;
+    let o = '';
+    for (let k = 0; k < 2; k++) {
+        const L = game.orders[k];
+        const f = game.fills[k];
+        const now = (game.step === 'order' && ORDER_TURNS.indexOf(game.turn) === k) || (game.step === 'fill' && L);
+        let line;
+        if (!L) line = `Choose on turn ${ORDER_TURNS[k]}`;
+        else if (f) line = f.value ? 'Filled' : 'Not filled';
+        else line = ORDERS[L].label;
+        o += `<div class="ord ${now ? 'now' : ''}"><span class="olet">${L || '–'}<small>A–E</small></span><span class="on"><b>${f ? '$' + f.value : L ? '$' + ORDERS[L].value + '?' : '$'}</b>${line}</span></div>`;
+    }
+    $('#ords').innerHTML = o;
+    const sc = scoreGame(game);
+    $('#total').innerHTML = `<span class="tt">Total sales<small>${game.step === 'over' ? titleFor(sc.total) : `Daily $${sc.daily} · orders $${sc.orders}`}</small></span><b>$${sc.total}</b>`;
+    let r = '';
+    for (const L of LETTERS) r += `<div><b>${L} · $${ORDERS[L].value}</b><span class="s" aria-hidden="true">${ORDERS[L].sym}</span>${ORDERS[L].label}</div>`;
+    $('#oref').innerHTML = r;
+}
+
+function renderActionBar() {
+    const st = $('#status'), main = $('#mainBtn');
+    $('#undoBtn').disabled = !history.length;
+    main.classList.remove('pulse');
+    main.disabled = false;
+    const s = game.step;
+    if (s === 'stock') {
+        const asg = assignments();
+        const ready = stockReady(asg);
+        main.textContent = 'Stock items';
+        main.disabled = !ready;
+        if (ready) { main.classList.add('pulse'); st.innerHTML = `Ready to stock 3 items<small>${asg.map(a => ITEMS[a.item].name).join(', ')}</small>`; }
+        else if (asg.length === 3) st.innerHTML = 'Choose an item for the wild die<small>Use the yellow panel above.</small>';
+        else st.innerHTML = `Pick ${3 - asg.length} more ${3 - asg.length === 1 ? 'die' : 'dice'}<small>Turn ${game.turn}: get three items.</small>`;
+    } else if (s === 'market') {
+        const ch = marketChanges(game.pos, game.dice);
+        main.textContent = 'Change prices';
+        main.classList.add('pulse');
+        st.innerHTML = `Change ${ch.length === 1 ? '1 price' : '2 prices'}<small>${ch.map(c => `${ITEMS[c.item].name} → $${TRACKS[c.item][c.to]}`).join(', ')}</small>`;
+    } else if (s === 'sell') {
+        const o = sellOptions().find(x => x.item === ui.sell);
+        if (o) {
+            main.textContent = `Sell for $${o.value}`;
+            main.classList.add('pulse');
+            st.innerHTML = `Sell ${o.n} ${ITEMS[o.item].name}<small>${o.n} × $${o.price} = $${o.value}</small>`;
+        } else {
+            main.textContent = 'Sell';
+            main.disabled = true;
+            st.innerHTML = 'Choose one item type to sell<small>You sell all items of that type.</small>';
+        }
+    } else if (s === 'order') {
+        main.textContent = ui.order ? `Choose order ${ui.order}` : 'Choose order';
+        main.disabled = !ui.order;
+        if (ui.order) main.classList.add('pulse');
+        st.innerHTML = ui.order ? `Order ${ui.order}: $${ORDERS[ui.order].value}<small>${ORDERS[ui.order].text}.</small>` : 'Pick an order<small>You fill it at game end.</small>';
+    } else if (s === 'fill') {
+        const v = [0, 1].reduce((a, k) => a + (fillValid(k) ? ORDERS[game.orders[k]].value : 0), 0);
+        main.textContent = 'Finish game';
+        main.classList.add('pulse');
+        const parts = [0, 1].filter(k => game.orders[k]).map(k => `${game.orders[k]} ${fillValid(k) ? 'filled' : 'not filled'}`);
+        st.innerHTML = `Custom orders add $${v}<small>${parts.join(', ')}.</small>`;
+    } else {
+        const sc = scoreGame(game);
+        main.textContent = 'See results';
+        st.innerHTML = `Total sales $${sc.total}<small>${titleFor(sc.total)}</small>`;
+    }
+}
+
+// ================= Input =================
+document.addEventListener('click', e => {
+    const t = e.target;
+    const closeBtn = t.closest('[data-close]');
+    if (closeBtn) { closeModal(closeBtn.closest('.modal').id); return; }
+    if (t.classList && t.classList.contains('modal')) { closeModal(t.id); return; }
+
+    const db = t.closest('[data-die]');
+    if (db) {
+        const i = +db.dataset.die;
+        if (game.step === 'stock') {
+            const k = ui.pick.indexOf(i);
+            if (k >= 0) { ui.pick.splice(k, 1); delete ui.wild[i]; }
+            else if (ui.pick.length >= 3) { toast('You stock three dice. Tap a picked die to drop it first.', 'warn'); return; }
+            else ui.pick.push(i);
+        } else if (game.step === 'market') {
+            const k = ui.keep.indexOf(i);
+            if (k >= 0) ui.keep.splice(k, 1); else ui.keep.push(i);
+        }
+        render();
+        return;
+    }
+    const wb = t.closest('[data-wild]');
+    if (wb && !wb.disabled) {
+        const [d, j] = wb.dataset.wild.split(':').map(Number);
+        ui.wild[d] = j;
+        render();
+        return;
+    }
+    const sb = t.closest('[data-sell]');
+    if (sb && game.step === 'sell') { ui.sell = +sb.dataset.sell; render(); return; }
+    const ob = t.closest('[data-order]');
+    if (ob && game.step === 'order') { ui.order = ob.dataset.order; render(); return; }
+    const fb = t.closest('[data-fill]');
+    if (fb && game.step === 'fill') {
+        const [k, i] = fb.dataset.fill.split(':').map(Number);
+        toggleFill(k, i);
+        return;
+    }
+    const cb = t.closest('[data-clear]');
+    if (cb && game.step === 'fill') { ui.fill[+cb.dataset.clear] = []; render(); return; }
+    const ab = t.closest('[data-act]');
+    if (ab && !ab.disabled) {
+        const a = ab.dataset.act;
+        if (a === 'reroll') reroll();
+        else if (a === 'results') openResults();
+        else if (a === 'new') newGame();
+    }
+});
+
+$('#mainBtn').addEventListener('click', () => {
+    const s = game.step;
+    if (s === 'stock') commitStock();
+    else if (s === 'market') commitMarket();
+    else if (s === 'sell') { if (ui.sell != null) commitSell(ui.sell); }
+    else if (s === 'order') { if (ui.order) commitOrder(ui.order); }
+    else if (s === 'fill') commitFill();
+    else openResults();
+});
+$('#undoBtn').addEventListener('click', undo);
+$('#helpBtn').addEventListener('click', () => openModal('rulesModal'));
+$('#newBtn').addEventListener('click', requestNewGame);
+$('#confirmNew').addEventListener('click', () => newGame());
+$('#playAgain').addEventListener('click', () => newGame());
+$('#scorePill').addEventListener('click', () => {
+    if (game.step === 'over') { openResults(); return; }
+    $('#salesCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { document.querySelectorAll('.modal.open').forEach(m => closeModal(m.id)); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
+
+function requestNewGame() {
+    const started = history.length > 0;
+    if (game && game.step !== 'over' && started) openModal('confirmModal'); else newGame();
+}
+
+// ---------- Results ----------
+function openResults() {
+    if (game.step !== 'over') return;
+    ui.resultsShown = true;
+    const sc = scoreGame(game);
+    const title = titleFor(sc.total);
+    let h = `<div class="final"><div class="big">$${sc.total}</div><div class="rank">${title}</div>
+             <div class="why">Daily sales $${sc.daily} plus custom orders $${sc.orders}.</div></div>`;
+    h += '<div class="ladder">';
+    for (const t of TITLES) h += `<div class="${t.name === title ? 'on' : ''}"><b>${t.name}</b>${t.range}</div>`;
+    h += '</div>';
+    h += '<table class="simple"><tr><th>Turn</th><th>Sale</th><th class="num">Value</th></tr>';
+    game.sales.forEach((s, t) => {
+        h += `<tr><td>${t + 1}</td><td>${s ? `<span class="iname">${icon(s.item)}${ITEMS[s.item].name}: ${s.n} × $${s.price}</span>` : '–'}</td><td class="num">$${s ? s.value : 0}</td></tr>`;
+    });
+    h += `<tr><td colspan="2"><b>Daily sales</b></td><td class="num"><b>$${sc.daily}</b></td></tr>`;
+    game.fills.forEach((f, k) => {
+        if (!f) return;
+        const used = f.items.length ? f.items.map(i => `${ITEMS[i].name} × ${f.each}`).join(', ') : 'Not filled';
+        h += `<tr><td>${f.letter}</td><td>Custom order: ${used}</td><td class="num">$${f.value}</td></tr>`;
+    });
+    h += `<tr><td colspan="2"><b>Total sales</b></td><td class="num"><b>$${sc.total}</b></td></tr></table>`;
+    $('#resultsBody').innerHTML = h;
+    openModal('resultsModal');
+}
+
+// ---------- Persistence ----------
+function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game, history })); } catch (err) { /* storage unavailable */ }
+}
+const isArr = (a, n) => Array.isArray(a) && a.length === n;
+function validGame(g) {
+    if (!g || g.v !== 1 || !STEPS.includes(g.step)) return false;
+    if (!Number.isInteger(g.turn) || g.turn < 1 || g.turn > TURNS) return false;
+    if (!Number.isInteger(g.rng) || !Number.isInteger(g.rerolls) || g.rerolls < 0 || g.rerolls > REROLLS) return false;
+    if (!isArr(g.filled, 6) || !isArr(g.crossed, 6) || !isArr(g.pos, 6) || !isArr(g.orderUse, 6)) return false;
+    for (let i = 0; i < 6; i++) {
+        if (!(g.filled[i] >= 0 && g.filled[i] <= SLOTS && g.crossed[i] >= 0 && g.crossed[i] <= g.filled[i])) return false;
+        if (!(g.pos[i] >= 0 && g.pos[i] <= LAST && Number.isInteger(g.pos[i]))) return false;
+    }
+    if (!isArr(g.sales, TURNS) || !isArr(g.orders, 2) || !isArr(g.fills, 2)) return false;
+    if (!Array.isArray(g.dice) || g.dice.some(d => !(d >= 1 && d <= 6))) return false;
+    if (g.step === 'stock' && g.dice.length !== 4) return false;
+    if (g.step === 'market' && g.dice.length !== 2) return false;
+    if (g.orders.some(o => o !== null && !ORDERS[o])) return false;
+    return true;
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (d && validGame(d.game)) {
+            game = d.game;
+            history = Array.isArray(d.history) ? d.history.filter(s => typeof s === 'string') : [];
+            return true;
+        }
+    } catch (err) { /* corrupt save */ }
+    return false;
+}
+
+// ---------- Start ----------
+if (load()) {
+    ui.lastSeq = game.rollSeq;
+    ui.resultsShown = game.step === 'over';
+    render();
+} else {
+    newGame();
+}
+try {
+    if (!localStorage.getItem(RULES_KEY)) {
+        openModal('rulesModal');
+        localStorage.setItem(RULES_KEY, '1');
+    }
+} catch (err) { /* storage unavailable */ }
+
+// Hooks for automated tests.
+window.FlowerShop = {
+    get game() { return game; }, get ui() { return ui; }, get history() { return history; },
+    ITEMS, TRACKS, ORDERS, TITLES,
+    marketChanges, checkOrder, canFill, scoreGame, titleFor, saleValue, sellOptions, assignments,
+    newGame, undo, reroll, commitStock, commitMarket, commitSell, commitOrder, commitFill,
+    pick(list, wild) { ui.pick = list.slice(); ui.wild = Object.assign({}, wild || {}); render(); },
+    setFill(k, items) { ui.fill[k] = items.slice(); render(); },
+};
+})();
+</script>
+</body>
+</html>
