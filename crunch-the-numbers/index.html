@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6e6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Crunch the Numbers</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔢</text></svg>">
+<style>
+:root {
+    --bg: #f4eedf;
+    --panel: #fffdf8;
+    --ink: #2d2a24;
+    --muted: #6f6656;
+    --line: #e3d9c3;
+    --brand: #0f6e6e;
+    --brand-d: #0a5353;
+    --brand-l: #dcefee;
+    --amber: #f0b429;
+    --amber-l: #fff3d1;
+    --red: #c2412d;
+    --red-l: #fbe6e1;
+    --ok: #2f8a4c;
+    --ok-l: #dff2e4;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 10, .08), 0 4px 14px rgba(60, 40, 10, .08);
+    --dock-h: 140px;
+
+    /* Grid accents */
+    --g0: #4a55c9; --g0-l: #e6e8fb;
+    --g1: #a23b8c; --g1-l: #f7e2f1;
+    --g2: #8f6400; --g2-l: #fbefcc;
+
+    /* Ability colours */
+    --reroll: #2c6db3; --reroll-l: #dbe9f9;
+    --flip: #7a4bb5; --flip-l: #ece1f8;
+    --adjust: #b4570c; --adjust-l: #fde6d2;
+
+    --ch: 50px;   /* cell height */
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-padding-top: 64px; scroll-padding-bottom: calc(var(--dock-h) + 8px); }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--dock-h) + 12px);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+svg.ic { display: block; }
+
+.g0 { --c: var(--g0); --cl: var(--g0-l); }
+.g1 { --c: var(--g1); --cl: var(--g1-l); }
+.g2 { --c: var(--g2); --cl: var(--g2-l); }
+.ab-reroll { --a: var(--reroll); --al: var(--reroll-l); }
+.ab-flip { --a: var(--flip); --al: var(--flip-l); }
+.ab-adjust { --a: var(--adjust); --al: var(--adjust-l); }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background: var(--brand); color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.brand { color: inherit; text-decoration: none; font-weight: 800; font-size: 1.15rem; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.turn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.turn-label { font-size: .8rem; font-weight: 600; opacity: .95; white-space: nowrap; }
+.progress { display: flex; gap: 2px; max-width: 320px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.progress i.done { background: #8fd3cf; }
+.progress i.now { background: var(--amber); }
+.pill {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 999px; padding: 6px 12px; color: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap; min-height: 38px;
+}
+.icon-btn {
+    min-width: 38px; height: 38px; border-radius: 10px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-weight: 700;
+}
+.icon-btn:hover, .pill:hover { background: rgba(255, 255, 255, .24); }
+@media (max-width: 480px) {
+    .brand .bt { display: none; }
+    .topbar { gap: 8px; }
+    .pill { padding: 6px 10px; }
+}
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1200px; margin: 0 auto; padding: 10px;
+    display: grid; gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+}
+.col, .gridsbox { display: contents; }
+#scoreCard { order: 4; }
+#keyCard { order: 5; }
+@media (min-width: 900px) {
+    :root { --ch: 56px; }
+    .layout {
+        padding: 18px; gap: 16px;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .gridsbox { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+    .col-r { position: sticky; top: 72px; }
+}
+@media (min-width: 1180px) {
+    .gridsbox { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { font-size: 1rem; }
+.card-head small { color: var(--muted); font-size: .78rem; text-align: right; }
+
+/* ---------- Grid cards ---------- */
+.gcard { padding: 8px 8px 10px; border-top: 4px solid var(--c); scroll-margin-top: 70px; transition: opacity .15s; }
+.ghead { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; min-height: 26px; }
+.gbadge {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 800; font-size: .9rem;
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+}
+.ghead h2 { font-size: 1rem; }
+.gstate { flex: 1; min-width: 0; font-size: .78rem; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gstate.need { color: var(--c); }
+.gstate.done { color: var(--ok); }
+.gpts { font-size: .85rem; font-weight: 800; white-space: nowrap; }
+.gcard.dim { opacity: .55; }
+
+.ggrid {
+    display: grid; gap: 3px;
+    grid-template-columns: 38px repeat(4, minmax(0, 1fr)) 40px;
+    grid-template-rows: 36px repeat(4, var(--ch)) 38px;
+    user-select: none; -webkit-user-select: none;
+}
+.collabels { grid-area: 1 / 2 / 2 / 6; display: flex; gap: 2px; padding: 0 2px; background: var(--ink); border-radius: 8px 8px 0 0; }
+.rowlabels { grid-area: 2 / 1 / 6 / 2; display: flex; flex-direction: column; gap: 2px; padding: 2px 0; background: var(--ink); border-radius: 8px 0 0 8px; }
+.cells {
+    grid-area: 2 / 2 / 6 / 6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 2px; background: var(--ink); border: 2px solid var(--ink);
+}
+.rowchips { grid-area: 2 / 6 / 6 / 7; display: flex; flex-direction: column; gap: 2px; padding: 2px 0; }
+.colchips { grid-area: 6 / 2 / 7 / 6; display: flex; gap: 2px; padding: 0 2px; }
+.olab {
+    flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 1rem; line-height: 1.05; border-radius: 6px;
+}
+.olab .sum { font-size: .66rem; font-weight: 600; opacity: .85; }
+.olab.hl { background: rgba(255, 255, 255, .22); }
+.olab.out { color: rgba(255, 255, 255, .5); }
+
+.chip {
+    position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 3px;
+    border: 1.5px solid #bdb29a; border-radius: 7px; background: #fff; font-weight: 800; font-size: .95rem; line-height: 1;
+}
+.rowchips .chip { flex-direction: column; gap: 2px; }
+.chip .pts i { font-style: normal; font-size: .7em; margin-left: 1px; }
+.chip .ab { width: 17px; height: 17px; color: var(--a); border-radius: 50%; flex: none; }
+.chip .ab svg { width: 100%; height: 100%; }
+.chip .mk { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; font-size: .66rem; display: none; align-items: center; justify-content: center; color: #fff; z-index: 1; }
+.chip.met { border-color: var(--ok); background: var(--ok-l); color: var(--ok); box-shadow: 0 0 0 2px var(--ok); border-radius: 999px; }
+.chip.met .mk { display: flex; background: var(--ok); }
+.chip.met .ab { box-shadow: 0 0 0 1.5px var(--a); background: var(--al); }
+.chip.met .ab.used { box-shadow: none; opacity: .5; background: none; }
+.chip.fail { color: var(--muted); background: #f1ece2; border-color: #cfc5b0; }
+.chip.fail::after {
+    content: ""; position: absolute; inset: 3px; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1.5px), var(--red) calc(50% - 1.5px), var(--red) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1.5px), var(--red) calc(50% - 1.5px), var(--red) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+.chip.dead { color: #9c927e; border-style: dashed; background: #f6f1e6; }
+.chip.dead .pts { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.chip.dead .mk { display: flex; background: var(--red); }
+.chip.fail .ab, .chip.dead .ab { opacity: .45; }
+.chip.pv-met { outline: 3px solid var(--ok); outline-offset: 1px; }
+.chip.pv-bad { outline: 3px solid var(--red); outline-offset: 1px; }
+.chip.pv-ok { outline: 2px dashed var(--brand); outline-offset: 1px; }
+
+.cell {
+    position: relative; border: none; margin: 0; padding: 0; background: #fffdf8; min-width: 0; min-height: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 1.55rem; font-weight: 800; color: var(--ink);
+    transition: background .12s;
+}
+.cell:disabled { cursor: default; }
+.cell.new { background: var(--amber-l); box-shadow: inset 0 0 0 3px var(--amber); }
+.cell.pop .num { animation: pop .35s ease-out; }
+.cell .num { display: inline-block; }
+@keyframes pop { 0% { transform: scale(.4); opacity: .2; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: none; } }
+.cell.tgt { background: #e9f5f4; }
+.cell.tgt::before { content: ""; position: absolute; inset: 4px; border: 2px dashed var(--brand); border-radius: 6px; opacity: .45; pointer-events: none; }
+.cell.tgt.good { background: var(--ok-l); }
+.cell.tgt.bad { background: #f5e3de; }
+.cell.tgt.bad::before { border-color: var(--red); opacity: .35; }
+.cell.tgt.good::before { border-color: var(--ok); opacity: .6; }
+.cell.tgt:hover, .cell.tgt.hov { box-shadow: inset 0 0 0 3px var(--brand); }
+.cell .ghost { color: var(--brand); opacity: .55; }
+.cell .bdg {
+    position: absolute; z-index: 1; pointer-events: none; font-size: .68rem; font-weight: 800; line-height: 1;
+    padding: 2px 4px; border-radius: 6px; color: #fff; display: inline-flex; align-items: center; gap: 2px;
+}
+.cell .bdg svg { width: 11px; height: 11px; }
+.cell .bdg.plus { top: 3px; right: 3px; background: var(--ok); }
+.cell .bdg.minus { bottom: 3px; right: 3px; background: var(--red); }
+
+/* ---------- Dice tray ---------- */
+.tray { padding: 8px 10px; }
+.tray-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tray-head { display: none; }
+.dice { display: flex; gap: 8px; }
+.dbtn {
+    position: relative; padding: 0; border: none; background: none; border-radius: 12px; width: 50px; height: 50px; flex: none;
+}
+.die {
+    width: 100%; height: 100%; border-radius: 10px; background: #fff; border: 1px solid #d9cfb9;
+    box-shadow: 0 2px 0 #d9cfb9; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 7px; gap: 1px;
+}
+.die span { display: flex; align-items: center; justify-content: center; }
+.die span.pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.die.mini { width: 22px; height: 22px; padding: 3px; border-radius: 5px; box-shadow: none; display: inline-grid; vertical-align: middle; }
+.die.mini span.pip::after { width: 3.5px; height: 3.5px; }
+.dbtn.changed .die { border-color: var(--amber); box-shadow: 0 2px 0 var(--amber); background: var(--amber-l); }
+.dbtn.sel .die { border: 2px solid var(--brand); box-shadow: 0 0 0 3px rgba(15, 110, 110, .35); transform: translateY(-3px); }
+.dbtn.pick .die { border: 2px solid var(--reroll); box-shadow: 0 0 0 3px rgba(44, 109, 179, .35); background: var(--reroll-l); }
+.dbtn.pick::after { content: "✓"; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--reroll); color: #fff; font-size: .7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.dbtn.placed .die { opacity: .35; box-shadow: none; }
+.dbtn.placed { cursor: default; }
+.dbtn .dto {
+    position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); white-space: nowrap;
+    font-size: .62rem; font-weight: 800; color: #fff; background: var(--c); border-radius: 6px; padding: 1px 4px;
+}
+.dbtn.rolling .die { animation: roll .45s ease-out; }
+@keyframes roll {
+    0% { transform: rotate(-25deg) scale(.7); opacity: .2; }
+    60% { transform: rotate(8deg) scale(1.08); opacity: 1; }
+    100% { transform: none; }
+}
+.abil { display: flex; gap: 6px; }
+.abtn {
+    position: relative; width: 56px; height: 50px; padding: 3px 2px 2px; border-radius: 10px; border: 1.5px solid var(--a); background: var(--al);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--a);
+    font-size: .64rem; font-weight: 800; line-height: 1.1;
+}
+.abtn svg { width: 24px; height: 24px; }
+.abtn .cnt {
+    position: absolute; top: -7px; right: -6px; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 4px;
+    background: var(--a); color: #fff; font-size: .7rem; display: flex; align-items: center; justify-content: center;
+}
+.abtn:disabled { opacity: .4; cursor: not-allowed; background: #fff; border-style: dashed; }
+.abtn:disabled .cnt { background: #9c927e; }
+.abtn[aria-pressed="true"] { background: var(--a); color: #fff; box-shadow: 0 0 0 3px rgba(240, 180, 41, .6); }
+.abtn .lbl-long { display: none; }
+.panel {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; padding: 8px 10px;
+    border-radius: 10px; background: var(--al, var(--amber-l)); border: 1.5px solid var(--a, #f2d68a); font-size: .88rem;
+}
+.panel[hidden] { display: none; }
+.panel p { margin: 0; flex: 1 1 100%; font-weight: 600; }
+.panel .btn { height: 44px; padding: 0 12px; flex: 1; }
+.panel .btn.go { background: var(--a); color: #fff; }
+
+/* Phone: tray sits in the fixed dock above the action bar */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; }
+.dock .tray {
+    border-radius: 0; border: none; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 10px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+}
+.dock .tray-inner { max-width: 560px; margin: 0 auto; }
+@media (max-width: 360px) {
+    .dbtn { width: 44px; height: 44px; }
+    .die { padding: 6px; }
+    .die span.pip::after { width: 7px; height: 7px; }
+    .abtn { width: 50px; height: 48px; }
+    .dice, .abil { gap: 5px; }
+}
+@media (min-width: 900px) {
+    .tray .tray-head { display: flex; }
+    .tray-row { flex-direction: column; align-items: stretch; gap: 14px; }
+    .dice { justify-content: center; gap: 14px; padding: 4px 0 6px; }
+    .dbtn { width: 58px; height: 58px; }
+    .die span.pip::after { width: 9px; height: 9px; }
+    .abil { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .abtn { width: auto; height: 62px; font-size: .78rem; }
+    .abtn .lbl-long { display: block; font-weight: 600; font-size: .66rem; opacity: .85; }
+}
+
+/* ---------- Score card ---------- */
+.score-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.score-top b { font-size: 2rem; color: var(--brand); line-height: 1; }
+.score-top span { font-size: .85rem; color: var(--muted); text-align: right; }
+.gsum { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.gsum div { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+.gsum .gbadge { width: 22px; height: 22px; font-size: .75rem; }
+.gsum .gs-txt { flex: 1; min-width: 0; color: var(--muted); }
+.gsum .gs-txt strong { color: var(--ink); }
+.gsum b { font-size: 1rem; min-width: 2em; text-align: right; }
+.ablist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.abitem { display: flex; align-items: center; gap: 6px; font-size: .76rem; padding: 4px 6px; border-radius: 8px; background: #f6f1e6; min-width: 0; }
+.abitem svg { width: 20px; height: 20px; color: var(--a); flex: none; }
+.abitem span { min-width: 0; }
+.abitem small { display: block; color: var(--muted); font-size: .7rem; }
+.abitem.ready { background: var(--al); box-shadow: inset 0 0 0 1.5px var(--a); }
+.abitem.used, .abitem.lost { opacity: .55; }
+.hint { font-size: .76rem; color: var(--muted); margin: 8px 2px 0; }
+
+/* ---------- Key card ---------- */
+.keylist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; font-size: .82rem; }
+.keylist div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.keylist .ksym {
+    flex: none; min-width: 34px; height: 28px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;
+}
+.keylist .kab { flex: none; width: 34px; height: 28px; display: inline-flex; align-items: center; justify-content: center; color: var(--a); }
+.keylist .kab svg { width: 26px; height: 26px; }
+.keystates { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: .76rem; color: var(--muted); }
+.keystates span { display: inline-flex; align-items: center; gap: 6px; }
+.keystates .chip { flex: none; width: 34px; height: 24px; font-size: .78rem; }
+
+/* ---------- Action bar ---------- */
+.actionbar {
+    background: rgba(255, 253, 248, .97); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.dock .tray + .actionbar { box-shadow: none; }
+.ab-inner { max-width: 1164px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.status {
+    flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; line-height: 1.3;
+    height: 3.7em; display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+}
+.status > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status small {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-weight: 500; color: var(--muted); font-size: .78rem; line-height: 1.25;
+}
+.status.bad small { color: var(--red); font-weight: 600; }
+.btn {
+    border: none; border-radius: 12px; padding: 0 16px; height: 48px; font-weight: 700; white-space: nowrap;
+}
+.btn.primary { background: var(--brand); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--brand-d); }
+.btn.secondary { background: #fff; border: 1px solid var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #f6f1e6; }
+.btn.danger { background: var(--red); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.pulse:not(:disabled) { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(15, 110, 110, .45); } 50% { box-shadow: 0 0 0 6px rgba(15, 110, 110, 0); } }
+@media (max-width: 400px) {
+    .actionbar .btn { padding: 0 12px; }
+    .status { font-size: .86rem; }
+}
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; bottom: calc(var(--dock-h) + 10px); z-index: 60;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 480px); width: max-content;
+    padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600;
+    background: #2d2a24; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal.open ~ .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+.toast.warn { background: var(--red); }
+.toast.good { background: var(--brand-d); }
+
+/* ---------- Modals ---------- */
+.modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(30, 24, 14, .45);
+}
+.modal.open { display: flex; animation: fade .18s ease-out; }
+.sheet {
+    background: var(--panel); width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: up .22s ease-out;
+}
+@media (min-width: 640px) {
+    .modal { align-items: center; padding: 20px; }
+    .sheet { border-radius: 18px; padding: 22px; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(30px); opacity: .5; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 1.25rem; }
+.close-x { border: none; background: #f1ead9; border-radius: 10px; width: 44px; height: 44px; font-size: 1.1rem; flex: none; }
+.sheet p { margin: 6px 0; }
+.sheet h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sheet ol, .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet li { margin: 4px 0; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+table.simple { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0; }
+table.simple th, table.simple td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: middle; }
+table.simple th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+table.simple td.num, table.simple th.num { text-align: right; }
+table.simple .ksym { display: inline-flex; min-width: 34px; height: 26px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 700; align-items: center; justify-content: center; padding: 0 4px; }
+table.simple .kab { display: inline-flex; color: var(--a); vertical-align: middle; margin-right: 6px; }
+table.simple .kab svg { width: 24px; height: 24px; }
+.feat-name { display: flex; align-items: center; font-weight: 600; }
+
+.final { text-align: center; padding: 8px 0 4px; }
+.final .big { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--brand); }
+.final .rank { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+.final .why { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.ladder div { text-align: center; border-radius: 10px; padding: 6px 2px; background: #f3ecdc; font-size: .78rem; color: var(--muted); }
+.ladder div b { display: block; font-size: .85rem; color: var(--ink); }
+.ladder div.on { background: var(--brand); color: #d6efed; }
+.ladder div.on b { color: #fff; }
+.lines-detail summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; }
+.lines-detail summary::-webkit-details-marker { display: none; }
+.lines-detail summary::before { content: "▸"; color: var(--brand); }
+.lines-detail[open] summary::before { content: "▾"; }
+.lres { font-size: .82rem; }
+.lres td { padding: 4px; }
+.lres .vals { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.lres .ok { color: var(--ok); font-weight: 700; }
+.lres .no { color: var(--red); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- Ability icons, drawn after the icons on the game sheet. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="a-reroll" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4.5"/><path d="M6.6 10.6a5.6 5.6 0 0 1 9.6-3.1"/><path d="M16.6 4.6v3.3h-3.3"/><path d="M17.4 13.4a5.6 5.6 0 0 1-9.6 3.1"/><path d="M7.4 19.4v-3.3h3.3"/></g></symbol>
+        <symbol id="a-flip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4.5"/><path d="M8.4 18.5V10a3.8 3.8 0 0 1 7.6 0v5.2"/><path d="M13.3 12.8l2.7 3.2 2.7-3.2"/></g></symbol>
+        <symbol id="a-adjust" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4.5"/><path d="M5.6 8.6h5.2M8.2 6v5.2"/><path d="M15.4 5.6 9 18.4"/><path d="M13.4 15.6h5"/></g></symbol>
+    </defs>
+</svg>
+
+<header class="topbar">
+    <a class="brand" href="../" title="All games" aria-label="Crunch the Numbers. Back to all games"><span aria-hidden="true">🔢</span><span class="bt">Crunch the Numbers</span></a>
+    <div class="turn">
+        <div class="turn-label" id="turnLabel">Turn 1 of 16</div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+    <button class="pill" id="scorePill" title="Show the score breakdown">Score 0</button>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="newBtn" aria-label="New game">New</button>
+</header>
+
+<main class="layout">
+    <!-- On phones the columns use display: contents, and the dice tray moves into the fixed dock. -->
+    <div class="col col-l">
+        <div class="gridsbox">
+            <section class="card gcard g0" id="gcard0" aria-label="Grid 1"></section>
+            <section class="card gcard g1" id="gcard1" aria-label="Grid 2"></section>
+            <section class="card gcard g2" id="gcard2" aria-label="Grid 3"></section>
+            <section class="card" id="keyCard" aria-label="Key">
+                <div class="card-head"><h2>Objectives and abilities</h2></div>
+                <div class="keylist" id="keyList"></div>
+                <div class="keystates" id="keyStates"></div>
+            </section>
+        </div>
+    </div>
+
+    <div class="col col-r" id="colR">
+        <section class="card tray" id="tray" aria-label="Dice and abilities">
+            <div class="tray-inner">
+                <div class="card-head tray-head"><h2 id="trayTitle">Dice</h2><small>Tap a die, then a square</small></div>
+                <div class="panel" id="panel" hidden></div>
+                <div class="tray-row">
+                    <div class="dice" id="dice"></div>
+                    <div class="abil" id="abilBtns"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" id="scoreCard" aria-label="Score">
+            <div class="card-head"><h2>Score</h2><small id="scoreSub"></small></div>
+            <div id="scoreBody"></div>
+        </section>
+    </div>
+</main>
+
+<div class="dock" id="dock">
+    <div id="dockTray"></div>
+    <div class="actionbar">
+        <div class="ab-inner">
+            <div class="status" id="status" aria-live="polite"></div>
+            <button class="btn secondary" id="undoBtn">Undo</button>
+            <button class="btn primary" id="mainBtn">Roll dice</button>
+        </div>
+    </div>
+</div>
+
+<!-- How to play -->
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="rulesTitle">How to play Crunch the Numbers</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>Put the numbers you roll into three grids. Try to meet the objective of each row and column. The game lasts sixteen turns.</p>
+
+        <h3>Each turn</h3>
+        <ol>
+            <li>Roll all three dice. The app rolls for you.</li>
+            <li>Write each die's number into an open square. Each die must go into a different grid, so each grid gets one number per turn.</li>
+            <li>After sixteen turns, every square in all three grids is filled and the game ends.</li>
+        </ol>
+
+        <h3>Objectives</h3>
+        <p>A row or a column is called a line. Each line has an objective, printed at its start.</p>
+        <table class="simple">
+            <tr><th>Label</th><th>The line meets its objective when</th></tr>
+            <tr><td><span class="ksym">=</span></td><td>All four numbers are the same.</td></tr>
+            <tr><td><span class="ksym">≠</span></td><td>All four numbers are different.</td></tr>
+            <tr><td><span class="ksym">E</span></td><td>All four numbers are even.</td></tr>
+            <tr><td><span class="ksym">O</span></td><td>All four numbers are odd.</td></tr>
+            <tr><td><span class="ksym">≥X</span></td><td>The four numbers add up to X or more.</td></tr>
+            <tr><td><span class="ksym">≤X</span></td><td>The four numbers add up to X or less.</td></tr>
+        </table>
+
+        <h3>Points and abilities</h3>
+        <ul>
+            <li>A line is complete when all four of its squares are filled. Then it is checked.</li>
+            <li>If the line meets its objective, you score its points. If it has an ability icon, you earn that ability.</li>
+            <li>If the line does not meet its objective, it scores nothing and its ability is not earned.</li>
+        </ul>
+
+        <h3>Abilities</h3>
+        <p>You may use each earned ability one time, at any point after you earn it. You may use it in the same turn you earn it. Abilities change unused dice only.</p>
+        <table class="simple">
+            <tr><th>Ability</th><th>What it does</th></tr>
+            <tr><td><span class="feat-name ab-reroll"><span class="kab"><svg class="ic"><use href="#a-reroll"/></svg></span>Reroll</span></td><td>Reroll one to three unused dice.</td></tr>
+            <tr><td><span class="feat-name ab-flip"><span class="kab"><svg class="ic"><use href="#a-flip"/></svg></span>Flip</span></td><td>Turn one unused die to its opposite side. 1 and 6, 2 and 5, and 3 and 4 are opposite.</td></tr>
+            <tr><td><span class="feat-name ab-adjust"><span class="kab"><svg class="ic"><use href="#a-adjust"/></svg></span>Adjust</span></td><td>Turn one unused die up or down by one. A 1 cannot become a 6, and a 6 cannot become a 1.</td></tr>
+        </table>
+
+        <h3>Game end</h3>
+        <p>After sixteen turns, add up the points of every line that met its objective.</p>
+
+        <h3>Titles</h3>
+        <table class="simple">
+            <tr><th>Score</th><th>Title</th></tr>
+            <tr><td>60 or more</td><td>Pythagoras</td></tr>
+            <tr><td>50 to 59</td><td>Savant</td></tr>
+            <tr><td>45 to 49</td><td>Egghead</td></tr>
+            <tr><td>Under 45</td><td>CPA</td></tr>
+        </table>
+
+        <h3>How this app reads the rules</h3>
+        <ul>
+            <li>The grids are called Grid 1, Grid 2 and Grid 3, from top to bottom on the printed sheet.</li>
+            <li>You place the three dice one at a time. You may use an ability before, between or after your placements while an unused die remains.</li>
+            <li>The rules set no limit on abilities per turn. You may use several abilities in one turn, and more than one on the same die.</li>
+            <li>An ability earned with the last die of a turn stays available for later turns.</li>
+            <li>If you hold two abilities of the same type, the app uses the one you earned first. This does not change your score.</li>
+            <li>Flip turns a die to the opposite face of a standard die, so the two numbers add up to 7.</li>
+        </ul>
+
+        <h3>Using this app</h3>
+        <ul>
+            <li>Tap a die, then tap a square. The number goes into that square.</li>
+            <li>While a die is chosen, the open squares show what placing it would do. A green <strong>+N</strong> means a line would be completed and score N points. A red <strong>✗</strong> means a line could no longer meet its objective.</li>
+            <li>With a mouse, point at a square to read the details in the status line.</li>
+            <li>The point boxes show each line's state. A green ring and ✓ mean the line scored. A red cross means it failed. A dashed box with a red ✗ means it can no longer meet its objective.</li>
+            <li>A small Σ number under a ≥ or ≤ label shows the total of that line so far.</li>
+            <li>To use an ability, tap a die and then the ability button. For Reroll, tap each die you want to reroll, then press Reroll.</li>
+            <li>After the third die is placed, press <strong>Roll dice</strong> to start the next turn.</li>
+            <li><strong>Undo</strong> takes back your last placement or ability. Dice come from a saved random seed, so undo and reload give the same rolls.</li>
+            <li>Your game is saved on this device.</li>
+        </ul>
+        <div class="btn-row"><button class="btn primary" data-close>Start playing</button></div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="resultsTitle">Final score</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="resultsBody"></div>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>View grids</button>
+            <button class="btn primary" id="playAgain">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm new game -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet">
+        <div class="sheet-head"><h2 id="confirmTitle">Start a new game?</h2></div>
+        <p>Your current game will be lost.</p>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>Keep playing</button>
+            <button class="btn danger" id="confirmNew">New game</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ================= Rules data (from the game sheet) =================
+const TURNS = 16;
+const NG = 3;           // grids
+const N = 4;            // grid is N x N
+// Objective types: eq (=), ne (≠), E (even), O (odd), ge (≥X), le (≤X).
+const L = (t, x, pts, ab = null) => ({ t, x, pts, ab });
+const SHEET = [
+    {   // Grid 1 (top of the sheet)
+        rows: [L('eq', 0, 5), L('E', 0, 1), L('eq', 0, 5), L('O', 0, 1)],
+        cols: [L('ne', 0, 2, 'reroll'), L('ge', 12, 2), L('ne', 0, 2, 'adjust'), L('le', 10, 4)],
+    },
+    {   // Grid 2 (middle)
+        rows: [L('ne', 0, 2, 'flip'), L('E', 0, 1), L('ge', 15, 3), L('eq', 0, 5)],
+        cols: [L('le', 12, 3), L('E', 0, 1), L('ne', 0, 2, 'adjust'), L('eq', 0, 5)],
+    },
+    {   // Grid 3 (bottom)
+        rows: [L('le', 10, 4), L('ne', 0, 2, 'flip'), L('O', 0, 1), L('ge', 16, 4)],
+        cols: [L('O', 0, 1), L('eq', 0, 5), L('ne', 0, 2, 'reroll'), L('le', 10, 4)],
+    },
+];
+const TITLES = [
+    { min: 60, name: 'Pythagoras', range: '60+' },
+    { min: 50, name: 'Savant', range: '50–59' },
+    { min: 45, name: 'Egghead', range: '45–49' },
+    { min: -Infinity, name: 'CPA', range: 'Under 45' },
+];
+const ABNAME = { reroll: 'Reroll', flip: 'Flip', adjust: 'Adjust' };
+const ABTEXT = { reroll: 'Reroll 1 to 3 dice', flip: 'Opposite side', adjust: 'Up or down 1' };
+const ABTYPES = ['reroll', 'flip', 'adjust'];
+
+// Flat list of the 24 lines.
+const LINES = [];
+SHEET.forEach((s, g) => {
+    s.rows.forEach((o, n) => LINES.push({ ...o, id: `g${g}r${n}`, g, k: 'r', n, name: `Row ${n + 1}`, cells: [0, 1, 2, 3].map(c => n * N + c) }));
+    s.cols.forEach((o, n) => LINES.push({ ...o, id: `g${g}c${n}`, g, k: 'c', n, name: `Column ${n + 1}`, cells: [0, 1, 2, 3].map(r => r * N + n) }));
+});
+const LINE = Object.fromEntries(LINES.map(l => [l.id, l]));
+const ABIL = LINES.filter(l => l.ab).map(l => ({ key: l.id, type: l.ab, line: l }));
+const MAX_SCORE = LINES.reduce((s, l) => s + l.pts, 0);
+
+const objLabel = l => ({ eq: '=', ne: '≠', E: 'E', O: 'O', ge: '≥' + l.x, le: '≤' + l.x })[l.t];
+const objText = l => ({
+    eq: 'all the same', ne: 'all different', E: 'all even', O: 'all odd',
+    ge: `total ${l.x} or more`, le: `total ${l.x} or less`,
+})[l.t];
+const lineTitle = l => `Grid ${l.g + 1} ${l.name.toLowerCase()} (${objLabel(l)})`;
+
+// ================= Objectives =================
+// Can the line still meet its objective, given its filled values (nulls are empty squares)?
+function possible(l, vals) {
+    const f = vals.filter(v => v != null);
+    const k = vals.length - f.length;
+    const sum = f.reduce((s, v) => s + v, 0);
+    switch (l.t) {
+        case 'E': return f.every(v => v % 2 === 0);
+        case 'O': return f.every(v => v % 2 === 1);
+        case 'eq': return new Set(f).size <= 1;
+        case 'ne': return new Set(f).size === f.length && f.length + k <= 6;
+        case 'ge': return sum + 6 * k >= l.x;
+        case 'le': return sum + k <= l.x;
+    }
+    return false;
+}
+// 'met', 'fail' (complete), 'open' (can still be met), 'dead' (cannot be met any more)
+function lineState(l, grids) {
+    const vals = l.cells.map(i => grids[l.g][i]);
+    const complete = vals.every(v => v != null);
+    const ok = possible(l, vals);
+    return complete ? (ok ? 'met' : 'fail') : (ok ? 'open' : 'dead');
+}
+function lineSum(l, grids) { return l.cells.reduce((s, i) => s + (grids[l.g][i] || 0), 0); }
+function scoreOf(grids) {
+    const per = [0, 0, 0], best = [0, 0, 0], st = {};
+    for (const l of LINES) {
+        const s = lineState(l, grids);
+        st[l.id] = s;
+        if (s === 'met') per[l.g] += l.pts;
+        if (s === 'met' || s === 'open') best[l.g] += l.pts;
+    }
+    const total = per.reduce((a, b) => a + b, 0);
+    return { per, total, best: best.reduce((a, b) => a + b, 0), st };
+}
+const titleFor = total => TITLES.find(t => total >= t.min).name;
+
+// What placing value v at square i of grid g would do to its row and column.
+function preview(v, g, i) {
+    const after = game.grids.map(a => a.slice());
+    after[g][i] = v;
+    const r = Math.floor(i / N), c = i % N;
+    const out = [];
+    for (const l of [LINE[`g${g}r${r}`], LINE[`g${g}c${c}`]]) {
+        const before = lineState(l, game.grids), now = lineState(l, after);
+        let kind;
+        if (now === 'met') kind = 'met';
+        else if (now === 'fail') kind = before === 'open' ? 'fail' : 'fail-old';
+        else if (now === 'dead') kind = before === 'open' ? 'break' : 'dead-old';
+        else kind = 'ok';
+        out.push({ l, kind, sum: lineSum(l, after), left: l.cells.filter(j => after[g][j] == null).length });
+    }
+    return out;
+}
+function previewText(p) {
+    return p.map(({ l, kind, sum, left }) => {
+        const nm = `${l.name} (${objLabel(l)})`;
+        const s = (l.t === 'ge' || l.t === 'le') ? `, total ${sum}` : '';
+        switch (kind) {
+            case 'met': return `${nm} is completed and scores ${l.pts}${l.ab ? ` and earns ${ABNAME[l.ab]}` : ''}.`;
+            case 'fail': return `${nm} is completed but fails${s}.`;
+            case 'fail-old': return `${nm} is completed. It had already failed.`;
+            case 'break': return `${nm} can no longer be met${s}.`;
+            case 'dead-old': return `${nm} already cannot be met.`;
+            default: return `${nm} can still be met, ${left} left${s}.`;
+        }
+    }).join(' ');
+}
+
+// ================= Random numbers =================
+// mulberry32. The state lives in the saved game, so reloads and undo give the same rolls.
+function rand() {
+    let t = (game.rng = (game.rng + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const d6 = () => Math.floor(rand() * 6) + 1;
+function freshSeed() {
+    try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); }
+}
+
+// ================= Game state =================
+const SAVE_KEY = 'crunch.save.v1';
+const RULES_KEY = 'crunch.seenRules';
+let game = null;
+let history = [];
+const ui = {
+    sel: -1,          // selected die
+    mode: null,       // 'reroll' | 'flip' | 'adjust'
+    pick: [],         // dice chosen for reroll
+    adj: -1,          // die chosen for adjust
+    hover: null,      // [g, i] square under the mouse or focus
+    anim: [],         // dice to animate on the next render
+    fresh: null,      // [g, i] last placed square, for the pop animation
+    pointer: window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse',
+    resultsShown: false,
+};
+
+function rollDice() {
+    game.dice = [0, 1, 2].map(() => ({ v: d6(), g: -1, i: -1, ch: 0 }));
+    ui.anim = [0, 1, 2];
+}
+function newGame(seed) {
+    game = {
+        v: 1,
+        seed: seed == null ? freshSeed() : seed >>> 0,
+        rng: 0,
+        turn: 1,
+        phase: 'play',
+        grids: [0, 1, 2].map(() => Array(N * N).fill(null)),
+        at: [0, 1, 2].map(() => Array(N * N).fill(0)),   // placement order, 0 for empty
+        n: 0,
+        dice: [],
+        used: {},
+    };
+    game.rng = game.seed;
+    rollDice();
+    history = [];
+    resetUi();
+    ui.resultsShown = false;
+    closeAllModals();
+    autoSelect();
+    render();
+}
+function resetUi() { ui.sel = -1; ui.mode = null; ui.pick = []; ui.adj = -1; ui.hover = null; ui.fresh = null; }
+
+const unused = () => game.dice.map((d, k) => k).filter(k => game.dice[k].g < 0);
+const gridDone = g => game.dice.some(d => d.g === g);           // grid already got a die this turn
+const turnDone = () => game.dice.every(d => d.g >= 0);
+const openGrids = () => [0, 1, 2].filter(g => !gridDone(g));
+
+// Abilities: earned when the line is met; the earliest earned is used first.
+function earnedOrder(a) { return Math.max(...a.line.cells.map(i => game.at[a.line.g][i])); }
+function abilState(a, st) {
+    const s = st ? st[a.key] : lineState(a.line, game.grids);
+    if (game.used[a.key]) return 'used';
+    if (s === 'met') return 'ready';
+    if (s === 'fail' || s === 'dead') return 'lost';
+    return 'locked';
+}
+function readyOf(type) {
+    return ABIL.filter(a => a.type === type && abilState(a) === 'ready').sort((x, y) => earnedOrder(x) - earnedOrder(y));
+}
+
+function autoSelect() {
+    if (game.phase !== 'play') { ui.sel = -1; return; }
+    const u = unused();
+    if (u.length && u.every(k => game.dice[k].v === game.dice[u[0]].v)) ui.sel = u[0];
+    else if (!u.includes(ui.sel)) ui.sel = -1;
+}
+
+function pushHistory() {
+    history.push(JSON.stringify(game));
+    if (history.length > 80) history.shift();
+}
+function undo() {
+    if (!history.length) return;
+    game = JSON.parse(history.pop());
+    resetUi();
+    ui.anim = [];
+    ui.resultsShown = false;
+    closeAllModals();
+    autoSelect();
+    render();
+    toast('Last move taken back.');
+}
+
+// ---------- Actions ----------
+function place(k, g, i) {
+    const d = game.dice[k];
+    if (game.phase !== 'play' || !d || d.g >= 0) return false;
+    if (gridDone(g)) { toast(`Grid ${g + 1} already has a die this turn.`, 'warn'); return false; }
+    if (game.grids[g][i] != null) { toast('That square is already filled.', 'warn'); return false; }
+    const p = preview(d.v, g, i);
+    pushHistory();
+    game.n++;
+    game.grids[g][i] = d.v;
+    game.at[g][i] = game.n;
+    d.g = g; d.i = i;
+    if (turnDone() && game.turn >= TURNS) game.phase = 'over';
+    resetUi();
+    ui.fresh = [g, i];
+    autoSelect();
+    render();
+    // Report completed lines.
+    const msgs = [];
+    let good = false;
+    for (const x of p) {
+        if (x.kind === 'met') { good = true; msgs.push(`${x.l.name} (${objLabel(x.l)}) met. +${x.l.pts}${x.l.ab ? `, ${ABNAME[x.l.ab]} earned` : ''}.`); }
+        else if (x.kind === 'fail' || x.kind === 'fail-old') msgs.push(`${x.l.name} (${objLabel(x.l)}) failed.`);
+        else if (x.kind === 'break') msgs.push(`${x.l.name} (${objLabel(x.l)}) can no longer be met.`);
+    }
+    if (game.phase === 'over') {
+        setTimeout(() => { if (game.phase === 'over' && !ui.resultsShown) openResults(); }, 700);
+    } else if (msgs.length) {
+        toast(`Grid ${g + 1}: ${msgs.join(' ')}`, good ? 'good' : '');
+    }
+    return true;
+}
+function nextTurn() {
+    if (game.phase !== 'play' || !turnDone() || game.turn >= TURNS) return;
+    game.turn++;
+    rollDice();
+    resetUi();
+    autoSelect();
+    render();
+}
+function consume(type) {
+    const a = readyOf(type)[0];
+    game.used[a.key] = game.turn;
+}
+function canUse(type) { return game.phase === 'play' && readyOf(type).length > 0 && unused().length > 0; }
+function useFlip(k) {
+    const d = game.dice[k];
+    if (!canUse('flip') || !d || d.g >= 0) return false;
+    pushHistory();
+    const was = d.v;
+    d.v = 7 - d.v; d.ch++;
+    consume('flip');
+    ui.mode = null; ui.sel = k; ui.anim = [k];
+    render();
+    toast(`Flip used. The ${was} is now a ${d.v}.`, 'good');
+    return true;
+}
+function useAdjust(k, delta) {
+    const d = game.dice[k];
+    if (!canUse('adjust') || !d || d.g >= 0) return false;
+    const nv = d.v + delta;
+    if (nv < 1 || nv > 6) return false;
+    pushHistory();
+    const was = d.v;
+    d.v = nv; d.ch++;
+    consume('adjust');
+    ui.mode = null; ui.adj = -1; ui.sel = k; ui.anim = [k];
+    render();
+    toast(`Adjust used. The ${was} is now a ${d.v}.`, 'good');
+    return true;
+}
+function useReroll(list) {
+    list = [...new Set(list)].filter(k => game.dice[k] && game.dice[k].g < 0);
+    if (!canUse('reroll') || list.length < 1 || list.length > 3) return false;
+    pushHistory();
+    const was = list.map(k => game.dice[k].v);
+    for (const k of list) { game.dice[k].v = d6(); game.dice[k].ch++; }
+    consume('reroll');
+    ui.mode = null; ui.pick = []; ui.anim = list.slice();
+    ui.sel = list.length === 1 ? list[0] : -1;
+    autoSelect();
+    render();
+    toast(`Reroll used. ${was.join(', ')} became ${list.map(k => game.dice[k].v).join(', ')}.`, 'good');
+    return true;
+}
+
+function pressAbility(type) {
+    if (ui.mode === type) { ui.mode = null; ui.pick = []; ui.adj = -1; render(); return; }
+    if (!canUse(type)) {
+        if (!readyOf(type).length) toast(`You have no ${ABNAME[type]} to use. Meet a line with this icon to earn one.`);
+        else toast('There is no unused die to change.');
+        return;
+    }
+    const u = unused();
+    const target = ui.sel >= 0 && u.includes(ui.sel) ? ui.sel : (u.length === 1 ? u[0] : -1);
+    ui.pick = []; ui.adj = -1;
+    if (type === 'flip') {
+        if (target >= 0) { useFlip(target); return; }
+        ui.mode = 'flip';
+    } else if (type === 'adjust') {
+        ui.mode = 'adjust'; ui.adj = target;
+    } else {
+        ui.mode = 'reroll'; ui.pick = target >= 0 ? [target] : [];
+    }
+    ui.hover = null;
+    render();
+}
+function pressDie(k) {
+    const d = game.dice[k];
+    if (!d || game.phase !== 'play') return;
+    if (d.g >= 0) { toast(`This die is already in Grid ${d.g + 1}.`); return; }
+    if (ui.mode === 'reroll') {
+        ui.pick = ui.pick.includes(k) ? ui.pick.filter(x => x !== k) : [...ui.pick, k];
+        render();
+        return;
+    }
+    if (ui.mode === 'flip') { useFlip(k); return; }
+    if (ui.mode === 'adjust') { ui.adj = k; render(); return; }
+    ui.sel = ui.sel === k ? -1 : k;
+    render();
+}
+function pressCell(g, i) {
+    if (game.phase !== 'play') return;
+    if (turnDone()) { toast('All three dice are placed. Press Roll dice.'); return; }
+    if (ui.mode) { toast('Finish or cancel the ability first.'); return; }
+    if (game.grids[g][i] != null) return;
+    if (gridDone(g)) { toast(`Grid ${g + 1} already has a die this turn. Use ${listJoin(openGrids().map(x => `Grid ${x + 1}`), 'or')}.`, 'warn'); return; }
+    let k = ui.sel;
+    if (k < 0) {
+        const u = unused();
+        if (u.length && u.every(x => game.dice[x].v === game.dice[u[0]].v)) k = u[0];
+        else { toast('Choose a die first.'); return; }
+    }
+    place(k, g, i);
+}
+
+// ================= Helpers =================
+const $ = s => document.querySelector(s);
+function listJoin(a, word = 'and') { return a.length < 3 ? a.join(` ${word} `) : a.slice(0, -1).join(', ') + ` ${word} ` + a[a.length - 1]; }
+const abIcon = t => `<svg class="ic" aria-hidden="true"><use href="#a-${t}"/></svg>`;
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieHTML(v, cls = '') {
+    let h = '';
+    for (let i = 0; i < 9; i++) h += `<span class="${PIPS[v].includes(i) ? 'pip' : ''}"></span>`;
+    return `<span class="die ${cls}" aria-hidden="true">${h}</span>`;
+}
+function toast(msg, type = '') {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.className = `toast ${type}`; }, 3000);
+}
+function openModal(id) { $('#' + id).classList.add('open'); const f = $('#' + id).querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+function closeModal(id) { $('#' + id).classList.remove('open'); }
+function closeAllModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+
+// ================= Build static DOM =================
+const cellEls = [[], [], []];
+const labEls = {}, chipEls = {};
+function buildGrid(g) {
+    const card = $('#gcard' + g);
+    const s = SHEET[g];
+    let h = `<div class="ghead"><span class="gbadge" aria-hidden="true">${g + 1}</span><h2>Grid ${g + 1}</h2><span class="gstate" id="gst${g}"></span><span class="gpts" id="gpt${g}"></span></div>
+        <div class="ggrid">`;
+    h += '<div class="collabels">' + s.cols.map((o, n) => `<div class="olab" id="lab-g${g}c${n}"></div>`).join('') + '</div>';
+    h += '<div class="rowlabels">' + s.rows.map((o, n) => `<div class="olab" id="lab-g${g}r${n}"></div>`).join('') + '</div>';
+    h += `<div class="cells" role="grid" aria-label="Grid ${g + 1}, 4 by 4"></div>`;
+    h += '<div class="rowchips">' + s.rows.map((o, n) => `<div class="chip ${o.ab ? 'ab-' + o.ab : ''}" id="chip-g${g}r${n}"></div>`).join('') + '</div>';
+    h += '<div class="colchips">' + s.cols.map((o, n) => `<div class="chip ${o.ab ? 'ab-' + o.ab : ''}" id="chip-g${g}c${n}"></div>`).join('') + '</div>';
+    h += '</div>';
+    card.innerHTML = h;
+    const cells = card.querySelector('.cells');
+    for (let i = 0; i < N * N; i++) {
+        const b = document.createElement('button');
+        b.className = 'cell';
+        b.dataset.g = g; b.dataset.i = i;
+        b.setAttribute('role', 'gridcell');
+        b._html = null;
+        cells.appendChild(b);
+        cellEls[g].push(b);
+    }
+    for (const l of LINES.filter(x => x.g === g)) {
+        labEls[l.id] = $('#lab-' + l.id);
+        chipEls[l.id] = $('#chip-' + l.id);
+    }
+}
+for (let g = 0; g < NG; g++) buildGrid(g);
+
+(function buildKey() {
+    const objs = [['=', 'All the same'], ['≠', 'All different'], ['E', 'All even'], ['O', 'All odd'], ['≥X', 'Total X or more'], ['≤X', 'Total X or less']];
+    let h = objs.map(([s, t]) => `<div><span class="ksym">${s}</span><span>${t}</span></div>`).join('');
+    h += `<div class="ab-reroll"><span class="kab">${abIcon('reroll')}</span><span>Reroll 1 to 3 unused dice</span></div>`;
+    h += `<div class="ab-flip"><span class="kab">${abIcon('flip')}</span><span>Flip 1 unused die to its opposite side</span></div>`;
+    h += `<div class="ab-adjust"><span class="kab">${abIcon('adjust')}</span><span>Adjust 1 unused die up or down by 1</span></div>`;
+    $('#keyList').innerHTML = h;
+    $('#keyStates').innerHTML = `
+        <span><span class="chip"><span class="pts">5<i>★</i></span></span>Open</span>
+        <span><span class="chip met"><span class="pts">5<i>★</i></span><span class="mk">✓</span></span>Scored</span>
+        <span><span class="chip fail"><span class="pts">5<i>★</i></span></span>Failed</span>
+        <span><span class="chip dead"><span class="pts">5<i>★</i></span><span class="mk">✗</span></span>Cannot be met</span>`;
+})();
+
+// ================= Rendering =================
+let SC = null;   // score info for the current render
+function render() {
+    SC = scoreOf(game.grids);
+    renderHeader();
+    renderGrids();
+    renderTray();
+    renderScore();
+    renderActionBar();
+    save();
+}
+
+function renderHeader() {
+    const over = game.phase === 'over';
+    $('#turnLabel').textContent = over ? 'Game over' : `Turn ${game.turn} of ${TURNS}`;
+    let p = '';
+    for (let i = 1; i <= TURNS; i++) p += `<i class="${i < game.turn || over ? 'done' : i === game.turn ? 'now' : ''}"></i>`;
+    $('#progress').innerHTML = p;
+    $('#scorePill').textContent = `Score ${SC.total}`;
+}
+
+function chipHTML(l, st) {
+    let ab = '';
+    if (l.ab) {
+        const a = ABIL.find(x => x.key === l.id);
+        const s = abilState(a, SC.st);
+        ab = `<span class="ab ${s}">${abIcon(l.ab)}</span>`;
+    }
+    const mk = st === 'met' ? '✓' : st === 'dead' ? '✗' : '';
+    return `<span class="pts">${l.pts}<i>★</i></span>${ab}<span class="mk" aria-hidden="true">${mk}</span>`;
+}
+function chipLabel(l, st) {
+    const words = { met: 'met, scored', fail: 'failed', open: 'open', dead: 'cannot be met' }[st];
+    let s = `${l.name}, ${objText(l)}, ${l.pts} points, ${words}`;
+    if (l.ab) {
+        const a = ABIL.find(x => x.key === l.id);
+        s += `. ${ABNAME[l.ab]} ability ${{ ready: 'earned', used: 'used', lost: 'lost', locked: 'not earned yet' }[abilState(a, SC.st)]}`;
+    }
+    return s;
+}
+
+function renderGrids() {
+    const d = ui.sel >= 0 && game.phase === 'play' && !ui.mode ? game.dice[ui.sel] : null;
+    const hov = d && ui.hover && !gridDone(ui.hover[0]) && game.grids[ui.hover[0]][ui.hover[1]] == null ? ui.hover : null;
+    const hovP = hov ? preview(d.v, hov[0], hov[1]) : null;
+    for (let g = 0; g < NG; g++) {
+        const done = gridDone(g);
+        const card = $('#gcard' + g);
+        card.classList.toggle('dim', !!d && done);
+        const gst = $('#gst' + g);
+        if (game.phase === 'over') { gst.textContent = 'Complete'; gst.className = 'gstate done'; }
+        else if (turnDone()) { gst.textContent = '✓ Die placed'; gst.className = 'gstate done'; }
+        else if (done) { gst.textContent = '✓ Die placed this turn'; gst.className = 'gstate done'; }
+        else { gst.textContent = '● Needs a die'; gst.className = 'gstate need'; }
+        $('#gpt' + g).textContent = `${SC.per[g]} pts`;
+
+        // Labels and chips
+        for (const l of LINES) {
+            if (l.g !== g) continue;
+            const st = SC.st[l.id];
+            const lab = labEls[l.id];
+            const sum = (l.t === 'ge' || l.t === 'le') && st === 'open' && l.cells.some(i => game.grids[g][i] != null)
+                ? `<span class="sum">Σ${lineSum(l, game.grids)}</span>` : '';
+            const lh = `<span>${objLabel(l)}</span>${sum}`;
+            if (lab._h !== lh) { lab.innerHTML = lh; lab._h = lh; }
+            lab.className = 'olab' + (st === 'fail' || st === 'dead' ? ' out' : '');
+            lab.title = `${l.name}: ${objText(l)}`;
+            const chip = chipEls[l.id];
+            const ch = chipHTML(l, st);
+            if (chip._h !== ch) { chip.innerHTML = ch; chip._h = ch; }
+            let cls = `chip ${l.ab ? 'ab-' + l.ab : ''} ${st}`;
+            if (hovP && hov[0] === g) {
+                const x = hovP.find(q => q.l.id === l.id);
+                if (x) { cls += x.kind === 'met' ? ' pv-met' : (x.kind === 'fail' || x.kind === 'break') ? ' pv-bad' : ' pv-ok'; lab.classList.add('hl'); }
+            }
+            chip.className = cls;
+            chip.setAttribute('role', 'img');
+            chip.setAttribute('aria-label', chipLabel(l, st));
+        }
+
+        // Cells
+        for (let i = 0; i < N * N; i++) {
+            const el = cellEls[g][i];
+            const v = game.grids[g][i];
+            const r = Math.floor(i / N), c = i % N;
+            let cls = 'cell', html = '', label = `Grid ${g + 1}, row ${r + 1}, column ${c + 1}, `;
+            if (v != null) {
+                html = `<span class="num">${v}</span>`;
+                label += `${v}`;
+                if (game.phase === 'play' && game.dice.some(x => x.g === g && x.i === i)) cls += ' new';
+                if (ui.fresh && ui.fresh[0] === g && ui.fresh[1] === i) cls += ' pop';
+            } else {
+                label += 'empty';
+                if (d && !done) {
+                    cls += ' tgt';
+                    const p = preview(d.v, g, i);
+                    const gain = p.filter(x => x.kind === 'met');
+                    const loss = p.filter(x => x.kind === 'fail' || x.kind === 'break');
+                    if (gain.length && !loss.length) cls += ' good';
+                    if (loss.length) cls += ' bad';
+                    const pts = gain.reduce((s, x) => s + x.l.pts, 0);
+                    const abs = gain.filter(x => x.l.ab).map(x => abIcon(x.l.ab)).join('');
+                    if (gain.length) html += `<span class="bdg plus">+${pts}${abs}</span>`;
+                    if (loss.length) html += `<span class="bdg minus">✗${loss.length > 1 ? loss.length : ''}</span>`;
+                    if (hov && hov[0] === g && hov[1] === i) { cls += ' hov'; html += `<span class="ghost">${d.v}</span>`; }
+                    label += `. Place ${d.v} here: ${previewText(p)}`;
+                }
+            }
+            if (el._html !== html) { el.innerHTML = html; el._html = html; }
+            if (el.className !== cls) el.className = cls;
+            el.setAttribute('aria-label', label);
+            el.disabled = v != null || game.phase !== 'play';
+        }
+    }
+    ui.fresh = null;
+}
+
+function renderTray() {
+    const over = game.phase === 'over';
+    $('#trayTitle').textContent = over ? 'Dice' : `Turn ${game.turn} dice`;
+    let h = '';
+    game.dice.forEach((d, k) => {
+        const placed = d.g >= 0;
+        let cls = 'dbtn';
+        if (placed) cls += ` placed g${d.g}`;
+        if (d.ch) cls += ' changed';
+        if (!placed && ui.mode === 'reroll' && ui.pick.includes(k)) cls += ' pick';
+        else if (!placed && ui.mode === 'adjust' && ui.adj === k) cls += ' sel';
+        else if (!placed && !ui.mode && ui.sel === k) cls += ' sel';
+        if (ui.anim.includes(k)) cls += ' rolling';
+        const pressed = ui.mode === 'reroll' ? ui.pick.includes(k) : (ui.sel === k && !placed);
+        const lbl = `Die ${k + 1} showing ${d.v}${d.ch ? ', changed by an ability' : ''}${placed ? `, placed in Grid ${d.g + 1}` : ''}`;
+        h += `<button class="${cls}" data-die="${k}" aria-label="${lbl}" aria-pressed="${pressed}" ${placed || over ? 'aria-disabled="true"' : ''}>${dieHTML(d.v)}${placed ? `<span class="dto">Grid ${d.g + 1}</span>` : ''}</button>`;
+    });
+    $('#dice').innerHTML = h;
+    ui.anim = [];
+
+    let a = '';
+    for (const t of ABTYPES) {
+        const n = readyOf(t).length;
+        const total = ABIL.filter(x => x.type === t).length;
+        const can = canUse(t);
+        a += `<button class="abtn ab-${t}" data-ab="${t}" aria-pressed="${ui.mode === t}" ${can ? '' : 'disabled'}
+              aria-label="${ABNAME[t]}: ${ABTEXT[t]}. ${n} of ${total} ready">${abIcon(t)}<span>${ABNAME[t]}</span><span class="lbl-long">${ABTEXT[t]}</span><span class="cnt" aria-hidden="true">${n}</span></button>`;
+    }
+    $('#abilBtns').innerHTML = a;
+
+    const panel = $('#panel');
+    if (!ui.mode || over) { panel.hidden = true; panel.innerHTML = ''; panel.className = 'panel'; return; }
+    panel.hidden = false;
+    panel.className = `panel ab-${ui.mode}`;
+    let p = '';
+    if (ui.mode === 'reroll') {
+        const n = ui.pick.length;
+        p = `<p>Reroll: tap 1 to 3 dice. ${n} chosen.</p><button class="btn secondary" data-cancel>Cancel</button><button class="btn go" data-reroll ${n ? '' : 'disabled'}>Reroll ${n || ''} ${n === 1 ? 'die' : 'dice'}</button>`;
+    } else if (ui.mode === 'flip') {
+        p = `<p>Flip: tap the die to turn over.</p><button class="btn secondary" data-cancel>Cancel</button>`;
+    } else if (ui.adj < 0) {
+        p = `<p>Adjust: tap the die to change.</p><button class="btn secondary" data-cancel>Cancel</button>`;
+    } else {
+        const v = game.dice[ui.adj].v;
+        p = `<p>Adjust the ${v} up or down by one.</p>
+             <button class="btn go" data-adj="-1" ${v > 1 ? '' : 'disabled'} aria-label="Down to ${v - 1}">${v > 1 ? `Down to ${v - 1}` : 'No lower'}</button>
+             <button class="btn go" data-adj="1" ${v < 6 ? '' : 'disabled'} aria-label="Up to ${v + 1}">${v < 6 ? `Up to ${v + 1}` : 'No higher'}</button>
+             <button class="btn secondary" data-cancel>Cancel</button>`;
+    }
+    panel.innerHTML = p;
+}
+
+function renderScore() {
+    const over = game.phase === 'over';
+    $('#scoreSub').textContent = `Maximum on the sheet is ${MAX_SCORE}`;
+    let h = `<div class="score-top"><b>${SC.total}</b><span>${over ? titleFor(SC.total) : `Best still possible: ${SC.best}`}</span></div><div class="gsum">`;
+    for (let g = 0; g < NG; g++) {
+        const ls = LINES.filter(l => l.g === g).map(l => SC.st[l.id]);
+        const cnt = s => ls.filter(x => x === s).length;
+        const parts = [`<strong>${cnt('met')} met</strong>`];
+        if (cnt('fail')) parts.push(`${cnt('fail')} failed`);
+        if (cnt('dead')) parts.push(`${cnt('dead')} cannot be met`);
+        if (cnt('open')) parts.push(`${cnt('open')} open`);
+        h += `<div class="g${g}"><span class="gbadge" aria-hidden="true">${g + 1}</span><span class="gs-txt">Grid ${g + 1}: ${parts.join(', ')}</span><b>${SC.per[g]}</b></div>`;
+    }
+    h += '</div><div class="ablist">';
+    for (const a of ABIL) {
+        const s = abilState(a, SC.st);
+        const word = { ready: over ? 'Earned, not used' : 'Ready to use', used: 'Used', lost: 'Cannot be earned', locked: 'Not earned yet' }[s];
+        h += `<div class="abitem ab-${a.type} ${s}">${abIcon(a.type)}<span><b>${ABNAME[a.type]}</b> · ${word}<small>Grid ${a.line.g + 1} ${a.line.name.toLowerCase()}</small></span></div>`;
+    }
+    h += '</div>';
+    $('#scoreBody').innerHTML = h;
+}
+
+function renderActionBar() {
+    const st = $('#status'), main = $('#mainBtn');
+    $('#undoBtn').disabled = !history.length;
+    main.classList.remove('pulse');
+    st.classList.remove('bad');
+    const touch = ui.pointer !== 'mouse';
+    const Tap = touch ? 'Tap' : 'Click';
+    if (game.phase === 'over') {
+        st.innerHTML = `<span>Final score ${SC.total}</span><small>${titleFor(SC.total)}</small>`;
+        main.textContent = 'See score'; main.disabled = false;
+        return;
+    }
+    main.textContent = 'Roll dice';
+    if (turnDone()) {
+        st.innerHTML = `<span>Turn ${game.turn} complete</span><small>Roll the dice to start turn ${game.turn + 1}.</small>`;
+        main.disabled = false; main.classList.add('pulse');
+        return;
+    }
+    main.disabled = true;
+    const gl = listJoin(openGrids().map(g => `Grid ${g + 1}`), 'or');
+    if (ui.mode === 'reroll') { st.innerHTML = `<span>Reroll</span><small>${Tap} the dice to reroll, then press Reroll.</small>`; return; }
+    if (ui.mode === 'flip') { st.innerHTML = `<span>Flip</span><small>${Tap} the die to turn to its opposite side.</small>`; return; }
+    if (ui.mode === 'adjust') { st.innerHTML = ui.adj < 0 ? `<span>Adjust</span><small>${Tap} the die to change.</small>` : `<span>Adjust the ${game.dice[ui.adj].v}</span><small>Choose up or down.</small>`; return; }
+    if (ui.sel < 0) {
+        st.innerHTML = `<span>Turn ${game.turn}: choose a die</span><small>Then ${touch ? 'tap' : 'click'} a square in ${gl}.</small>`;
+        return;
+    }
+    const d = game.dice[ui.sel];
+    if (ui.hover && !gridDone(ui.hover[0]) && game.grids[ui.hover[0]][ui.hover[1]] == null) {
+        const [g, i] = ui.hover;
+        const p = preview(d.v, g, i);
+        if (p.some(x => x.kind === 'fail' || x.kind === 'break')) st.classList.add('bad');
+        st.innerHTML = `<span>${d.v} in Grid ${g + 1}, row ${Math.floor(i / N) + 1}, column ${i % N + 1}</span><small>${previewText(p)}</small>`;
+        return;
+    }
+    st.innerHTML = `<span>Place the ${d.v}</span><small>${Tap} a square in ${gl}.</small>`;
+}
+
+// ================= Input =================
+document.addEventListener('pointerdown', e => { ui.pointer = e.pointerType || 'mouse'; }, true);
+
+function setHover(h) {
+    const same = (a, b) => (a === b) || (a && b && a[0] === b[0] && a[1] === b[1]);
+    if (same(h, ui.hover)) return;
+    ui.hover = h;
+    renderGrids(); renderActionBar();
+}
+document.querySelectorAll('.cells').forEach(el => {
+    el.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse') return;
+        const c = e.target.closest('.cell');
+        setHover(c ? [+c.dataset.g, +c.dataset.i] : null);
+    });
+    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') setHover(null); });
+    el.addEventListener('focusin', e => {
+        const c = e.target.closest('.cell');
+        if (c && c.matches(':focus-visible')) setHover([+c.dataset.g, +c.dataset.i]);
+    });
+    el.addEventListener('focusout', () => { if (ui.pointer !== 'mouse') setHover(null); });
+});
+
+document.addEventListener('click', e => {
+    const t = e.target;
+    const closeBtn = t.closest('[data-close]');
+    if (closeBtn) { closeModal(closeBtn.closest('.modal').id); return; }
+    if (t.classList && t.classList.contains('modal')) { closeModal(t.id); return; }
+
+    const cell = t.closest('.cell');
+    if (cell && !cell.disabled) { pressCell(+cell.dataset.g, +cell.dataset.i); return; }
+    const die = t.closest('[data-die]');
+    if (die) { pressDie(+die.dataset.die); return; }
+    const ab = t.closest('[data-ab]');
+    if (ab && !ab.disabled) { pressAbility(ab.dataset.ab); return; }
+    if (t.closest('[data-cancel]')) { ui.mode = null; ui.pick = []; ui.adj = -1; render(); return; }
+    if (t.closest('[data-reroll]')) { useReroll(ui.pick); return; }
+    const adj = t.closest('[data-adj]');
+    if (adj && !adj.disabled) { useAdjust(ui.adj, +adj.dataset.adj); return; }
+});
+
+$('#mainBtn').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    nextTurn();
+});
+$('#undoBtn').addEventListener('click', undo);
+$('#helpBtn').addEventListener('click', () => openModal('rulesModal'));
+$('#newBtn').addEventListener('click', requestNewGame);
+$('#confirmNew').addEventListener('click', () => newGame());
+$('#playAgain').addEventListener('click', () => newGame());
+$('#scorePill').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    $('#scoreCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.open').forEach(m => closeModal(m.id));
+        if (ui.mode) { ui.mode = null; ui.pick = []; ui.adj = -1; render(); }
+        return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (document.querySelector('.modal.open') || game.phase !== 'play') return;
+    if (/^[123]$/.test(e.key) && !e.target.closest('input')) { pressDie(+e.key - 1); }
+});
+
+function requestNewGame() {
+    if (game && game.phase !== 'over' && game.n > 0) openModal('confirmModal'); else newGame();
+}
+
+// ---------- Results ----------
+function openResults() {
+    if (game.phase !== 'over') return;
+    ui.resultsShown = true;
+    const sc = scoreOf(game.grids);
+    const title = titleFor(sc.total);
+    const met = LINES.filter(l => sc.st[l.id] === 'met').length;
+    let h = `<div class="final"><div class="big">${sc.total}</div><div class="rank">${title}</div>
+             <div class="why">${met} of 24 lines met their objective.</div></div>`;
+    h += '<div class="ladder">';
+    for (const t of TITLES) h += `<div class="${t.name === title ? 'on' : ''}"><b>${t.name}</b>${t.range}</div>`;
+    h += '</div>';
+    h += '<table class="simple"><tr><th>Grid</th><th>Rows</th><th>Columns</th><th class="num">Points</th></tr>';
+    for (let g = 0; g < NG; g++) {
+        const part = k => LINES.filter(l => l.g === g && l.k === k).map(l => (sc.st[l.id] === 'met' ? l.pts : 0)).join(' + ');
+        h += `<tr><td><span class="feat-name g${g}"><span class="gbadge" style="width:22px;height:22px;font-size:.75rem;margin-right:6px">${g + 1}</span>Grid ${g + 1}</span></td><td>${part('r')}</td><td>${part('c')}</td><td class="num"><b>${sc.per[g]}</b></td></tr>`;
+    }
+    h += `<tr><td colspan="3"><b>Total</b></td><td class="num"><b>${sc.total}</b></td></tr></table>`;
+    const usedN = Object.keys(game.used).length;
+    const earnedN = ABIL.filter(a => sc.st[a.key] === 'met').length;
+    h += `<p class="hint">Abilities: ${earnedN} of 6 earned, ${usedN} used.</p>`;
+    h += '<details class="lines-detail"><summary>Show every line</summary><table class="simple lres"><tr><th>Line</th><th>Numbers</th><th>Result</th><th class="num">Pts</th></tr>';
+    for (const l of LINES) {
+        const vals = l.cells.map(i => game.grids[l.g][i]);
+        const ok = sc.st[l.id] === 'met';
+        const sum = (l.t === 'ge' || l.t === 'le') ? ` (${vals.reduce((a, b) => a + b, 0)})` : '';
+        h += `<tr><td>G${l.g + 1} ${l.name} ${objLabel(l)}</td><td class="vals">${vals.join(' ')}${sum}</td><td class="${ok ? 'ok' : 'no'}">${ok ? '✓ Met' : '✗ Failed'}</td><td class="num">${ok ? l.pts : 0}</td></tr>`;
+    }
+    h += '</table></details>';
+    $('#resultsBody').innerHTML = h;
+    openModal('resultsModal');
+}
+
+// ---------- Persistence ----------
+function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game, history })); } catch (err) { /* storage unavailable */ }
+}
+function validGame(g) {
+    const isV = v => v === null || (Number.isInteger(v) && v >= 1 && v <= 6);
+    if (!g || g.v !== 1 || !Number.isInteger(g.turn) || g.turn < 1 || g.turn > TURNS) return false;
+    if (!['play', 'over'].includes(g.phase) || typeof g.rng !== 'number' || !Number.isInteger(g.n)) return false;
+    if (!Array.isArray(g.grids) || g.grids.length !== NG || !g.grids.every(a => Array.isArray(a) && a.length === N * N && a.every(isV))) return false;
+    if (!Array.isArray(g.at) || g.at.length !== NG || !g.at.every(a => Array.isArray(a) && a.length === N * N)) return false;
+    if (!Array.isArray(g.dice) || g.dice.length !== 3) return false;
+    for (const d of g.dice) {
+        if (!d || !Number.isInteger(d.v) || d.v < 1 || d.v > 6 || !Number.isInteger(d.g) || !Number.isInteger(d.i)) return false;
+        if (d.g >= 0 && (d.g >= NG || g.grids[d.g][d.i] == null)) return false;
+    }
+    const placedNow = g.dice.filter(d => d.g >= 0).length;
+    const filled = g.grids.reduce((s, a) => s + a.filter(v => v != null).length, 0);
+    if (filled !== (g.turn - 1) * 3 + placedNow || filled !== g.n) return false;
+    if (new Set(g.dice.filter(d => d.g >= 0).map(d => d.g)).size !== placedNow) return false;
+    if (!g.used || typeof g.used !== 'object') return false;
+    if ((g.phase === 'over') !== (g.turn === TURNS && placedNow === 3)) return false;
+    return true;
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (d && validGame(d.game)) {
+            game = d.game;
+            history = Array.isArray(d.history) ? d.history.filter(s => typeof s === 'string') : [];
+            return true;
+        }
+    } catch (err) { /* corrupt save */ }
+    return false;
+}
+
+// ---------- Tray placement: fixed dock on phones, right column on desktop ----------
+const wide = window.matchMedia('(min-width: 900px)');
+function placeTray() {
+    const tray = $('#tray');
+    if (wide.matches) { if (tray.parentElement !== $('#colR')) $('#colR').prepend(tray); }
+    else if (tray.parentElement !== $('#dockTray')) $('#dockTray').appendChild(tray);
+    updateDock();
+}
+function updateDock() {
+    document.documentElement.style.setProperty('--dock-h', $('#dock').offsetHeight + 'px');
+}
+if (wide.addEventListener) wide.addEventListener('change', placeTray); else wide.addListener(placeTray);
+if (window.ResizeObserver) new ResizeObserver(updateDock).observe($('#dock'));
+placeTray();
+
+// ---------- Start ----------
+if (load()) {
+    ui.resultsShown = game.phase === 'over';
+    autoSelect();
+    render();
+} else {
+    newGame();
+}
+try {
+    if (!localStorage.getItem(RULES_KEY)) {
+        openModal('rulesModal');
+        localStorage.setItem(RULES_KEY, '1');
+    }
+} catch (err) { /* storage unavailable */ }
+
+// Hooks for automated tests.
+window.Crunch = {
+    get game() { return game; }, get ui() { return ui; }, get history() { return history; },
+    SHEET, LINES, ABIL, TITLES, MAX_SCORE,
+    possible, lineState, scoreOf, titleFor, preview, previewText, readyOf, canUse,
+    newGame, place, nextTurn, useFlip, useAdjust, useReroll, undo,
+    render,
+};
+})();
+</script>
+</body>
+</html>

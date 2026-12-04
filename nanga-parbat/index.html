@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3f5b6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Nanga Parbat</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏔️</text></svg>">
+<style>
+:root {
+    --bg: #f4eedf;
+    --panel: #fffdf8;
+    --ink: #2d2a24;
+    --muted: #6f6656;
+    --line: #e3d9c3;
+    --brand: #3f5b6b;
+    --brand-d: #2e4552;
+    --brand-l: #e1eaef;
+    --amber: #f0b429;
+    --amber-l: #fff3d1;
+    --red: #c2412d;
+    --red-l: #fbe6e1;
+    --ok: #2f9e57;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(60, 40, 10, .08), 0 4px 14px rgba(60, 40, 10, .08);
+    --bar-h: 64px;
+
+    /* Animal colours */
+    --Y: #7a4a26; --Y-l: #f3e4d6;
+    --D: #2f8550; --D-l: #ddf1e3;
+    --P: #c8462b; --P-l: #fbe2db;
+    --L: #3a6fb0; --L-l: #dde9f8;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+svg.ic { display: block; }
+
+.a-Y { --c: var(--Y); --cl: var(--Y-l); }
+.a-D { --c: var(--D); --cl: var(--D-l); }
+.a-P { --c: var(--P); --cl: var(--P-l); }
+.a-L { --c: var(--L); --cl: var(--L-l); }
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    background: var(--brand); color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.brand { color: inherit; text-decoration: none; font-weight: 800; font-size: 1.15rem; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.turn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.turn-label { font-size: .8rem; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { display: flex; gap: 2px; max-width: 320px; }
+.progress i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.progress i.done { background: #a9c9d8; }
+.progress i.now { background: var(--amber); }
+.pill {
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 999px; padding: 6px 12px; color: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap;
+}
+.icon-btn {
+    min-width: 38px; height: 38px; border-radius: 10px; padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12); color: #fff; font-weight: 700;
+}
+.icon-btn:hover, .pill:hover { background: rgba(255, 255, 255, .24); }
+@media (max-width: 480px) {
+    .brand .bt { display: none; }
+    .topbar { gap: 8px; }
+    .pill { padding: 6px 10px; }
+}
+
+/* ---------- Layout ---------- */
+.layout {
+    max-width: 1120px; margin: 0 auto; padding: 6px;
+    display: grid; gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "map" "turn" "score";
+}
+#turnCard { grid-area: turn; }
+#mapCard { grid-area: map; }
+#scoreCard { grid-area: score; }
+.col { display: contents; }
+@media (min-width: 900px) {
+    .layout {
+        padding: 18px; gap: 16px;
+        grid-template-columns: minmax(0, 1fr) 420px;
+        grid-template-areas: none;
+        align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+}
+.card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card-head h2 { font-size: 1rem; }
+.card-head small { color: var(--muted); font-size: .78rem; text-align: right; }
+
+/* ---------- Die and turn ---------- */
+.roll-row { display: flex; align-items: center; gap: 12px; }
+.die {
+    flex: none; width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid #d9cfb9;
+    box-shadow: 0 2px 0 #d9cfb9; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 6px; gap: 1px;
+}
+.die span { display: flex; align-items: center; justify-content: center; }
+.die span.pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.die.rolling { animation: roll .45s ease-out; }
+@keyframes roll {
+    0% { transform: rotate(-25deg) scale(.7); opacity: .2; }
+    60% { transform: rotate(8deg) scale(1.08); opacity: 1; }
+    100% { transform: none; }
+}
+.roll-text { flex: 1; min-width: 0; font-size: .9rem; color: var(--muted); }
+.roll-text strong { color: var(--ink); font-size: 1rem; }
+.last-ev {
+    margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #f3efe5; font-size: .82rem; color: var(--ink);
+    display: flex; gap: 8px; align-items: flex-start;
+}
+.last-ev b { white-space: nowrap; }
+.last-ev:empty { display: none; }
+
+/* ---------- Map ---------- */
+#mapCard { padding: 4px 4px 8px; }
+.map-wrap { display: flex; justify-content: center; }
+.map {
+    position: relative; width: 100%; max-width: 520px; aspect-ratio: 7.98 / 11.95;
+    user-select: none; -webkit-user-select: none;
+}
+@media (min-width: 900px) {
+    .map { width: min(100%, 520px, calc((100dvh - 190px) * 0.668)); }
+}
+.map > svg.bgsvg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rg { fill: #fbf8f1; stroke: #9fb0b8; stroke-width: .03; transition: fill .2s; }
+.rg.cur { fill: var(--amber-l); stroke: #d99a06; stroke-width: .06; }
+.rg.pick { fill: #fff; stroke: var(--brand); stroke-width: .05; stroke-dasharray: .12 .08; }
+.trail { fill: none; stroke: #6b5a45; stroke-width: .045; stroke-dasharray: .1 .07; stroke-linecap: round; }
+.trail.done { stroke: var(--ok); stroke-width: .08; stroke-dasharray: none; }
+.tl circle { fill: #fff; stroke: #6b5a45; stroke-width: .03; }
+.tl text { font-size: .24px; font-weight: 700; fill: #3b3226; text-anchor: middle; dominant-baseline: central; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.tl.done circle { fill: var(--ok); stroke: var(--ok); }
+.tl.done text { fill: #fff; }
+.flag rect { fill: #fff; stroke: #2d2a24; stroke-width: .035; }
+.flag line { stroke: #2d2a24; stroke-width: .05; stroke-linecap: round; }
+.flag text { font-size: .4px; font-weight: 800; fill: #2d2a24; text-anchor: middle; dominant-baseline: central; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.flag.cur rect, .flag.cur text { visibility: hidden; }
+.flag.cur line { stroke: #b07b00; stroke-width: .08; }
+.map.hl .trail:not(.hl), .map.hl .tl:not(.hl) { opacity: .25; }
+.map.hl .trail.hl { stroke: var(--amber); stroke-width: .09; stroke-dasharray: none; }
+.map.hl .trail.hl.done { stroke: var(--ok); }
+.map.hl .rg.hl { fill: var(--amber-l); stroke: #d99a06; stroke-width: .06; }
+
+.sec {
+    position: absolute; margin: 0; padding: 0; border-radius: 7px;
+    border: 2px solid var(--c); background: var(--cl); color: var(--c);
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity .15s, background .15s, transform .08s;
+}
+.sec svg { width: 80%; height: 62%; pointer-events: none; }
+.sec .sn { position: absolute; top: 1px; left: 3px; font-size: .62rem; font-weight: 700; color: var(--ink); opacity: .7; pointer-events: none; line-height: 1; }
+.sec.can { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand); z-index: 2; }
+.sec.can:active { transform: scale(.95); }
+.sec.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--amber); z-index: 3; }
+.sec.circ::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--ink); pointer-events: none;
+}
+.sec.circ { background: #fff; }
+.sec.cross { opacity: .45; background: #ece7dc; border-color: #b9ae95; }
+.sec.cross::after {
+    content: ""; position: absolute; inset: 3px; pointer-events: none;
+    background:
+        linear-gradient(to top right, transparent calc(50% - 2px), var(--ink) calc(50% - 2px), var(--ink) calc(50% + 2px), transparent calc(50% + 2px)),
+        linear-gradient(to bottom right, transparent calc(50% - 2px), var(--ink) calc(50% - 2px), var(--ink) calc(50% + 2px), transparent calc(50% + 2px));
+}
+.sec.fresh { animation: pop .4s ease-out; }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.1); } 100% { transform: none; } }
+.map.dim .sec:not(.can):not(.sel):not(.circ):not(.cross) { opacity: .55; }
+.map.hl .sec:not(.hl) { opacity: .3; }
+.map.hl .sec.hl { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--amber); z-index: 2; }
+.mapdie { position: absolute; z-index: 4; pointer-events: none; }
+.mapdie .die { width: 100%; height: 100%; padding: 3px; border-radius: 6px; border-color: #b08000; box-shadow: 0 2px 4px rgba(0, 0, 0, .3); gap: 0; }
+.mapdie .die span.pip::after { width: 4px; height: 4px; }
+.map-foot { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 6px; font-size: .78rem; color: var(--muted); }
+.map-foot span { display: inline-flex; align-items: center; gap: 4px; }
+.aic { width: 30px; height: 22px; color: var(--c); flex: none; }
+
+/* ---------- Score sheet ---------- */
+.arow { padding: 8px 0; border-top: 1px solid var(--line); }
+.arow:first-of-type { border-top: none; padding-top: 0; }
+.ahead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ahead .aic { width: 36px; height: 26px; }
+.ahead .an { flex: 1; min-width: 0; font-weight: 700; font-size: .92rem; }
+.ahead .an small { display: block; font-weight: 500; color: var(--muted); font-size: .76rem; }
+.ahead b { font-size: 1.1rem; min-width: 2em; text-align: right; }
+.chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.chip {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; min-height: 64px;
+    border-radius: 10px; border: 1.5px solid var(--line); background: #fff;
+}
+.chip .par { height: 24px; display: flex; align-items: center; justify-content: center; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.chip .box {
+    width: 32px; height: 28px; border-radius: 6px; border: 1.5px dashed #b9ae95; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1rem; color: var(--muted);
+}
+.chip.on { border-color: var(--c); background: var(--cl); }
+.chip.on .par { color: var(--ink); }
+.chip.on .box { border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+.chip.on .par .ring { box-shadow: 0 0 0 2px var(--ink); border-radius: 50%; }
+.chip[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--amber); }
+.stotal { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 2px solid var(--line); margin-top: 4px; padding: 8px 2px 0; }
+.stotal .tt { font-weight: 800; }
+.stotal .tt small { display: block; font-weight: 600; color: var(--muted); font-size: .78rem; }
+.stotal b { font-size: 1.5rem; }
+.hint { font-size: .76rem; color: var(--muted); margin: 8px 2px 0; }
+.mini-pyr { display: block; }
+.mini-pyr rect { fill: #fff; stroke: #9d9483; stroke-width: .08; }
+.mini-pyr rect.sh { fill: #8c8270; }
+.chip.on .mini-pyr rect.sh, .popt .mini-pyr rect.sh { fill: var(--ink); }
+.mini-flag rect { fill: #fff; stroke: currentColor; stroke-width: .7; }
+.mini-flag line { stroke: currentColor; stroke-width: 1; }
+.mini-flag text { font-size: 9px; font-weight: 800; fill: currentColor; text-anchor: middle; dominant-baseline: central; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+
+/* ---------- Action bar ---------- */
+.actionbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    background: rgba(255, 253, 248, .97); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(60, 40, 10, .08);
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.ab-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.status { flex: 1; min-width: 0; font-size: .9rem; font-weight: 600; }
+.status small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+.btn {
+    border: none; border-radius: 12px; padding: 0 16px; height: 48px; font-weight: 700; white-space: nowrap;
+}
+.btn.primary { background: var(--brand); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--brand-d); }
+.btn.secondary { background: #fff; border: 1px solid var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #f6f1e6; }
+.btn.danger { background: var(--red); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.pulse:not(:disabled) { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(63, 91, 107, .45); } 50% { box-shadow: 0 0 0 6px rgba(63, 91, 107, 0); } }
+@media (max-width: 380px) { .btn { padding: 0 12px; } }
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; bottom: calc(var(--bar-h) + 22px + env(safe-area-inset-bottom)); z-index: 60;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 480px); width: max-content;
+    padding: 10px 14px; border-radius: 12px; font-size: .9rem; font-weight: 600;
+    background: #2d2a24; color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.modal.open ~ .toast { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+.toast.warn { background: var(--red); }
+.toast.good { background: var(--brand-d); }
+
+/* ---------- Modals ---------- */
+.modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    background: rgba(30, 24, 14, .45);
+}
+.modal.open { display: flex; animation: fade .18s ease-out; }
+.sheet {
+    background: var(--panel); width: 100%; max-width: 560px; max-height: 92vh; max-height: 92dvh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: up .22s ease-out;
+}
+@media (min-width: 640px) {
+    .modal { align-items: center; padding: 20px; }
+    .sheet { border-radius: 18px; padding: 22px; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(30px); opacity: .5; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.sheet-head h2 { font-size: 1.25rem; }
+.close-x { border: none; background: #f1ead9; border-radius: 10px; width: 40px; height: 40px; font-size: 1.1rem; flex: none; }
+.sheet p { margin: 6px 0; }
+.sheet h3 { font-size: 1rem; margin: 16px 0 6px; }
+.sheet ol, .sheet ul { padding-left: 20px; margin: 6px 0; }
+.sheet li { margin: 4px 0; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; }
+.btn-row .btn { flex: 1; }
+table.simple { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 6px 0; }
+table.simple th, table.simple td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: middle; }
+table.simple th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+table.simple td.num, table.simple th.num { text-align: right; }
+.feat-name { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+
+/* Icon chooser */
+.pick-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--cl); border: 1.5px solid var(--c); margin-bottom: 10px; }
+.pick-head .aic { width: 44px; height: 32px; }
+.pick-head p { margin: 0; font-size: .88rem; }
+.popts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+@media (min-width: 640px) { .popts { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 8px; } }
+.popt {
+    display: flex; align-items: center; gap: 10px; text-align: left; padding: 6px 12px; min-height: 52px;
+    border-radius: 12px; border: 2px solid var(--line); background: #fff;
+}
+@media (hover: hover) { .popt:hover:not(:disabled) { border-color: var(--c); background: var(--cl); } }
+.popt .pg { flex: none; width: 34px; display: flex; justify-content: center; color: var(--c); font-weight: 800; font-size: .95rem; }
+.popt .pt { flex: 1; min-width: 0; font-size: .8rem; color: var(--muted); line-height: 1.25; }
+.popt .pt strong { display: block; color: var(--ink); font-size: .9rem; }
+.popt .pv { flex: none; font-size: 1.3rem; font-weight: 800; color: var(--c); min-width: 1.6em; text-align: right; }
+.popt:disabled { opacity: .45; cursor: not-allowed; border-style: dashed; }
+.popt.best { border-color: var(--c); }
+
+.final { text-align: center; padding: 8px 0 4px; }
+.final .big { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--brand); }
+.final .rank { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.ladder div { text-align: center; border-radius: 10px; padding: 6px 2px; background: #f3ecdc; font-size: .78rem; color: var(--muted); }
+.ladder div b { display: block; font-size: .85rem; color: var(--ink); }
+.ladder div.on { background: var(--brand); color: #dfe8ee; }
+.ladder div.on b { color: #fff; }
+tr.sub td { background: #f6f1e6; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- Animal icons. Each animal has its own shape and colour. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-Y" viewBox="0 0 32 24"><g fill="currentColor">
+            <path d="M2.5 12.5C2.5 7.5 6.5 5 12 5.2c2.2-2.2 6.4-2.4 9-.6l3 .6c2.4.4 3.8 2.2 4 4.4l1.2 3c.3 1-.4 1.8-1.4 1.7l-2.6-.4-1.2 1.6v6.2h-2.6l-.6-4.4c-1.4.4-3 .4-4.4.2l-.6 4.2H13l-.3-4.4c-1.8-.2-3.4-.8-4.4-1.6L7.8 21H5.2l-.3-5.4C3.4 15 2.5 14 2.5 12.5z"/>
+            <path d="M2.6 12.5 1.2 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+        <path d="M24.6 6.2c-.2-2.2.8-3.6 2.8-3.8M26.6 6.6c1.4-.6 2.6-.2 3.4 1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M8 15.4l.6 2M11 16.2l.4 2M16 16.6l.2 1.8" stroke="#fff" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"/>
+        <circle cx="26" cy="9.6" r=".9" fill="#fff"/></symbol>
+        <symbol id="i-D" viewBox="0 0 32 24"><g fill="currentColor">
+            <path d="M8 11c0-2.5 2-3.4 5-3.2l6 .2c1-.4 2-1.6 3-3.4l.6-2.4 1.2 1.6 1.2-.2 3.4 2.2c.4.6 0 1.2-.8 1.2h-2.4l-1.6 3.4c-.4 1.6-1 2.6-1.8 3.2l.4 8.4h-1.6l-1-7-1-.6c-2.6.4-5.6.4-7.6-.2l-.4 7.8H9l-.4-8C8.2 13.2 8 12.2 8 11z"/>
+            <path d="M12.6 14.2v7.8M18.2 14.4v7.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M8.4 9.8 6.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M24.8 7.2l.2 2" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/>
+        </g><circle cx="25" cy="5.2" r=".75" fill="#fff"/></symbol>
+        <symbol id="i-P" viewBox="0 0 32 24"><g fill="currentColor">
+            <path d="M9.6 14.8c0-3.4 3.8-5.4 8.6-5.4 2.2 0 3.6.4 4.6 1l1.4-2.4c.4-1.8 1.6-3 3.4-3l.6-1.6 1 1.4 1 .2.4-1.4 1 1.8c.6 1.2.4 2.6-.4 3.6l-1.4 1.4-1.8.2-1.2 2.4c.6 1.2.6 2.6.2 3.8l.4 4.6h-2.2l-.8-3.2-2 .6-.2 2.6h-2.2l-.2-2.2-4 .2-.4 2h-2.2l-.4-2.6c-1.6-.6-2.6-1.8-2.6-3.6z"/>
+            <path d="M10.4 14.2C6 15 2.2 12.4 2.4 8.2 2.6 4.8 5.6 3.4 7.6 4.6 6 5.4 5.4 7 6 8.6c.8 2.2 3 3 5.2 2.8z"/>
+        </g>
+        <path d="M3 6.6l2.6 1.2M2.6 9.8l3 .2M4 12.6l2.4-1.2M7 13.8l1.2-2" stroke="#fff" stroke-opacity=".7" stroke-width="1" stroke-linecap="round"/>
+        <path d="M27.6 7.6c.8.6 1.8.6 2.6 0" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".8" stroke-linecap="round"/>
+        <circle cx="28" cy="6.4" r=".7" fill="#fff"/></symbol>
+        <symbol id="i-L" viewBox="0 0 32 24"><g fill="currentColor">
+            <path d="M7 11.6c0-2.6 3-4 7.4-4h7.2c1.2-1.8 2.8-2.8 4.6-2.8l.8-1.4 1 1.4c1.4.4 2.4 1.6 2.4 3.2l-.6 1.4-2.6.4-2 1.6.4 3.4.6 6.2h-2.4l-.8-3.6-1.2-1.8c-2.4.6-5.2.6-7.6.2l-.6 5.2H11.4l-.2-5.6C8.6 14.6 7 13.4 7 11.6z"/>
+            <path d="M7.4 11.4C3.4 12.4 1.6 15.4 2.4 18.6c.6 2.2 3 2.6 4.2 1.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
+        <g fill="#fff" fill-opacity=".55"><circle cx="12" cy="10" r="1"/><circle cx="15.6" cy="11.6" r="1"/><circle cx="19" cy="9.8" r="1"/><circle cx="18" cy="13.2" r=".8"/><circle cx="13" cy="13.4" r=".8"/><circle cx="22.4" cy="11.2" r=".8"/></g>
+        <circle cx="27.4" cy="6.8" r=".7" fill="#fff"/></symbol>
+    </defs>
+</svg>
+
+<header class="topbar">
+    <a class="brand" href="../" title="All games" aria-label="Nanga Parbat. Back to all games"><span aria-hidden="true">🏔️</span><span class="bt">Nanga Parbat</span></a>
+    <div class="turn">
+        <div class="turn-label" id="turnLabel">Round 1 of 12</div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+    </div>
+    <button class="pill" id="scorePill" title="Show the score sheet">Score 0</button>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
+    <button class="icon-btn" id="newBtn" aria-label="New game">New</button>
+</header>
+
+<main class="layout">
+    <!-- On phones both columns use display: contents and the grid areas set the order. -->
+    <div class="col col-l">
+    <section class="card" id="mapCard" aria-label="Mountain map">
+        <div class="map-wrap"><div class="map" id="map"></div></div>
+        <div class="map-foot" id="legend"></div>
+    </section>
+    </div>
+
+    <div class="col col-r">
+    <section class="card" id="turnCard" aria-label="Turn">
+        <div class="roll-row">
+            <div id="dieBox"></div>
+            <div class="roll-text" id="turnText"></div>
+        </div>
+        <div class="last-ev" id="lastEv"></div>
+    </section>
+
+    <section class="card" id="scoreCard" aria-label="Score sheet">
+        <div class="card-head"><h2>Score sheet</h2><small>Tap an icon to see it on the map</small></div>
+        <div id="sheetRows"></div>
+    </section>
+    </div>
+</main>
+
+<div class="actionbar">
+    <div class="ab-inner">
+        <div class="status" id="status" aria-live="polite"></div>
+        <button class="btn secondary" id="undoBtn" aria-label="Undo your last circle">Undo</button>
+        <button class="btn primary" id="mainBtn">Roll</button>
+    </div>
+</div>
+
+<!-- How to play -->
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="rulesTitle">How to play Nanga Parbat</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <p>Explore the mountain and record the rare animals you see. The game uses one die and lasts twelve rounds. In each round you take a turn first, and then the animals take a turn.</p>
+
+        <h3>The mountain</h3>
+        <ul>
+            <li>The mountain has six regions. Each region has a numbered flag.</li>
+            <li>Each region has six numbered sections. Each section shows one animal: a Yak, a Musk Deer, a Red Panda or a Snow Leopard.</li>
+            <li>The dashed lines between regions are trails. They are marked A to L.</li>
+            <li>The score sheet has six scoring icons for each animal.</li>
+        </ul>
+
+        <h3>Your turn</h3>
+        <p>On your first turn, roll the die and place it on the flag of the region with that number. The app rolls for you. Then do these steps in order:</p>
+        <ol>
+            <li>Circle an animal of your choice in the region where the die is.</li>
+            <li>Turn the die to the section number of the animal you circled.</li>
+            <li>Circle one scoring icon of that animal's type.</li>
+            <li>Place the die on the flag of the region with the number now on the die.</li>
+        </ol>
+        <p>Example: you roll a 3 and circle the animal in section 1 of region 3. The die turns to 1 and moves to region 1.</p>
+        <p>If the die is at a region with no animal you can circle, you may turn the die to any region that has one. Then take your turn as normal.</p>
+
+        <h3>The animals' turn</h3>
+        <p>The animals' turn takes place in the region where your turn ended.</p>
+        <ol>
+            <li>Roll the die.</li>
+            <li>Cross off the animal in the section with the rolled number, in the region where the die started this turn.</li>
+            <li>Place the die on the flag of the region with the number just rolled.</li>
+        </ol>
+        <p>If the rolled section is already circled or crossed off, turn the die up by one until it shows a section with an available animal. A 6 turns to a 1.</p>
+        <p>If the turn starts in a region with no animal to cross off, turn the die up by one and move it to that region. Repeat until the region has an available animal. You cannot cross off a circled animal.</p>
+
+        <h3>Game end</h3>
+        <p>The game ends after your twelfth turn. The animals do not take a turn after it. Each circled scoring icon then scores by its animal's rule.</p>
+
+        <h3>Scoring</h3>
+        <table class="simple">
+            <tr><th>Animal</th><th>Each circled icon scores</th></tr>
+            <tr><td><span class="feat-name a-Y"><svg class="aic" aria-hidden="true"><use href="#i-Y"/></svg>Yak</span></td><td>1 point for each circled animal, of any type, in the shaded section number across all six regions.</td></tr>
+            <tr><td><span class="feat-name a-D"><svg class="aic" aria-hidden="true"><use href="#i-D"/></svg>Musk Deer</span></td><td>3 points for each of its two trails that has a circled animal at both ends.</td></tr>
+            <tr><td><span class="feat-name a-P"><svg class="aic" aria-hidden="true"><use href="#i-P"/></svg>Red Panda</span></td><td>5 points if its region has a group of three or more connected circled animals.</td></tr>
+            <tr><td><span class="feat-name a-L"><svg class="aic" aria-hidden="true"><use href="#i-L"/></svg>Snow Leopard</span></td><td>2, 4 or 8 points for 2, 3 or 4 different circled animals in its region.</td></tr>
+        </table>
+
+        <h3>Titles</h3>
+        <table class="simple">
+            <tr><th>Score</th><th>Title</th></tr>
+            <tr><td>50 or more</td><td>Sherpa</td></tr>
+            <tr><td>45 to 49</td><td>Guide</td></tr>
+            <tr><td>40 to 44</td><td>Hiker</td></tr>
+            <tr><td>Under 40</td><td>Day Tripper</td></tr>
+        </table>
+
+        <h3>How this app reads the rules</h3>
+        <ul>
+            <li>Connected sections share an edge. In each region this means 1 with 2 and 3, 2 with 3, 4 and 5, 3 with 5 and 6, 4 with 5, and 5 with 6. The Red Panda icon on the sheet shows this offset shape.</li>
+            <li>Each scoring icon can be circled once. When all six icons of an animal are circled, you cannot circle more animals of that type.</li>
+            <li>If no animal in the die's region can be circled, you may tap an animal in any region that has one. This is the same as turning the die to that region.</li>
+            <li>For the Snow Leopard, different animals means different animal types: Yak, Musk Deer, Red Panda and Snow Leopard.</li>
+            <li>The Yak counts every circled animal in the shaded section number, of any type. The rulebook example counts other animals.</li>
+            <li>Scores use the sheet at the end of the game. The live scores show what each circled icon scores now.</li>
+        </ul>
+
+        <h3>Using this app</h3>
+        <ul>
+            <li>Tap an outlined animal on the map. A panel opens with the scoring icons of that animal and what each one scores now.</li>
+            <li>Tap a scoring icon to circle it and the animal. The die then moves to the region with the animal's section number.</li>
+            <li>Press <strong>Roll</strong> for the animals' turn. The app crosses off the animal and moves the die.</li>
+            <li><strong>Undo</strong> takes back your last circle. Rolls come from a saved seed, so undo never changes a roll.</li>
+            <li>Tap a scoring icon on the score sheet to see the sections, trails or region it uses.</li>
+            <li>Your game is saved on this device.</li>
+        </ul>
+        <div class="btn-row"><button class="btn primary" data-close>Start playing</button></div>
+    </div>
+</div>
+
+<!-- Choose a scoring icon -->
+<div class="modal" id="pickModal" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="pickTitle">Circle a scoring icon</h2>
+            <button class="close-x" data-close aria-label="Cancel">✕</button>
+        </div>
+        <div id="pickBody"></div>
+        <div class="btn-row"><button class="btn secondary" data-close>Choose another animal</button></div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resultsModal" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="sheet">
+        <div class="sheet-head">
+            <h2 id="resultsTitle">Final score</h2>
+            <button class="close-x" data-close aria-label="Close">✕</button>
+        </div>
+        <div id="resultsBody"></div>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>View mountain</button>
+            <button class="btn primary" id="playAgain">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm new game -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet">
+        <div class="sheet-head"><h2 id="confirmTitle">Start a new game?</h2></div>
+        <p>Your current game will be lost.</p>
+        <div class="btn-row">
+            <button class="btn secondary" data-close>Keep playing</button>
+            <button class="btn danger" id="confirmNew">New game</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ================= Rules data (from the game sheet) =================
+const ROUNDS = 12;
+const AKEYS = ['Y', 'D', 'P', 'L'];
+const ANIMALS = {
+    Y: { name: 'Yak', rule: '1 per circled animal in the shaded section' },
+    D: { name: 'Musk Deer', rule: '3 per trail with circled animals at both ends' },
+    P: { name: 'Red Panda', rule: '5 for 3+ connected circled animals in the region' },
+    L: { name: 'Snow Leopard', rule: '2/4/8 for 2/3/4 different circled animals in the region' },
+};
+// MAP[region - 1][section - 1]: Y Yak, D Musk Deer, P Red Panda, L Snow Leopard.
+// Sections form a pyramid: 1 on top, 2 and 3 in the middle, 4, 5 and 6 at the bottom.
+const MAP = ['LYPYDD', 'PLDYPL', 'YPLDYP', 'DLDLYP', 'PPYDLY', 'DYLDPL'];
+// Sections that share an edge inside a region (the rows are offset by half a square).
+const ADJ = [[1, 2], [1, 3], [2, 3], [2, 4], [2, 5], [3, 5], [3, 6], [4, 5], [5, 6]];
+// Trails: letter -> [[region, section], [region, section]].
+const TRAILS = {
+    A: [[1, 4], [2, 1]], B: [[1, 5], [2, 3]], C: [[1, 5], [3, 2]], D: [[1, 6], [3, 1]],
+    E: [[2, 4], [4, 1]], F: [[2, 5], [4, 3]], G: [[2, 5], [5, 2]], H: [[3, 5], [5, 3]],
+    I: [[3, 5], [6, 2]], J: [[3, 6], [6, 1]], K: [[4, 6], [5, 4]], L: [[5, 6], [6, 4]],
+};
+// Scoring icons, six per animal, in sheet order (left column top to bottom, then right column).
+const ICONS = [];
+for (let k = 1; k <= 6; k++) ICONS.push({ id: 'Y' + k, a: 'Y', p: k });
+['AB', 'CD', 'EF', 'GH', 'IJ', 'KL'].forEach((pr, i) => ICONS.push({ id: 'D' + (i + 1), a: 'D', p: [...pr] }));
+for (let k = 1; k <= 6; k++) ICONS.push({ id: 'P' + k, a: 'P', p: k });
+for (let k = 1; k <= 6; k++) ICONS.push({ id: 'L' + k, a: 'L', p: k });
+const ICON = Object.fromEntries(ICONS.map(ic => [ic.id, ic]));
+const LEOPARD_POINTS = [0, 0, 2, 4, 8];
+const TITLES = [
+    { min: 50, name: 'Sherpa', range: '50+' },
+    { min: 45, name: 'Guide', range: '45–49' },
+    { min: 40, name: 'Hiker', range: '40–44' },
+    { min: -Infinity, name: 'Day Tripper', range: 'Under 40' },
+];
+const titleFor = t => TITLES.find(x => t >= x.min).name;
+
+const idx = (r, s) => (r - 1) * 6 + (s - 1);
+const animalAt = (r, s) => MAP[r - 1][s - 1];
+const aName = a => ANIMALS[a].name;
+
+// ================= Scoring =================
+// marks: 36 entries, 0 open, 1 circled, 2 crossed off.
+function scoreIcon(ic, marks) {
+    const circ = (r, s) => marks[idx(r, s)] === 1;
+    if (ic.a === 'Y') {
+        let n = 0;
+        for (let r = 1; r <= 6; r++) if (circ(r, ic.p)) n++;
+        return { pts: n, detail: `${n} circled in section ${ic.p}` };
+    }
+    if (ic.a === 'D') {
+        const ok = ic.p.filter(t => TRAILS[t].every(([r, s]) => circ(r, s)));
+        return { pts: 3 * ok.length, detail: ok.length ? `Trail ${ok.join(' and ')} complete` : 'No complete trail', trails: ok };
+    }
+    if (ic.a === 'P') {
+        const best = largestGroup(marks, ic.p);
+        return { pts: best >= 3 ? 5 : 0, detail: best ? `Largest group ${best}` : 'None circled' };
+    }
+    const types = new Set();
+    for (let s = 1; s <= 6; s++) if (circ(ic.p, s)) types.add(animalAt(ic.p, s));
+    const n = types.size;
+    return { pts: LEOPARD_POINTS[n], detail: `${n} different animal${n === 1 ? '' : 's'}` };
+}
+function largestGroup(marks, r) {
+    const on = new Set();
+    for (let s = 1; s <= 6; s++) if (marks[idx(r, s)] === 1) on.add(s);
+    let best = 0;
+    const seen = new Set();
+    for (const s0 of on) {
+        if (seen.has(s0)) continue;
+        const stack = [s0]; seen.add(s0); let n = 0;
+        while (stack.length) {
+            const s = stack.pop(); n++;
+            for (const [a, b] of ADJ) {
+                const o = a === s ? b : b === s ? a : 0;
+                if (o && on.has(o) && !seen.has(o)) { seen.add(o); stack.push(o); }
+            }
+        }
+        best = Math.max(best, n);
+    }
+    return best;
+}
+function scoreAll(g) {
+    const rows = g.icons.map(id => ({ id, ...scoreIcon(ICON[id], g.marks) }));
+    const by = { Y: 0, D: 0, P: 0, L: 0 };
+    rows.forEach(x => { by[ICON[x.id].a] += x.pts; });
+    return { rows, by, total: rows.reduce((s, x) => s + x.pts, 0) };
+}
+
+// ================= Seeded dice =================
+// mulberry32. The state lives in the saved game, so reloads and undo give the same rolls.
+function rand() {
+    let t = (game.rng = (game.rng + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const d6 = () => 1 + Math.floor(rand() * 6);
+const up = v => (v % 6) + 1;
+
+// ================= Game state =================
+const SAVE_KEY = 'nangaparbat.save.v1';
+const RULES_KEY = 'nangaparbat.seenRules';
+let game = null;
+let history = [];
+const ui = { sel: null, hl: null, lastEv: -1, fresh: null, anim: false, resultsShown: false };
+
+function newGame(seed) {
+    game = {
+        v: 1,
+        rng: (seed != null ? seed : Math.floor(Math.random() * 4294967296)) >>> 0,
+        marks: Array(36).fill(0),
+        icons: [],
+        turns: [],
+        events: [],
+        die: 1,
+        phase: 'player',
+    };
+    const roll = d6();
+    game.die = roll;
+    game.events.push({ k: 'start', roll });
+    history = [];
+    ui.sel = null; ui.hl = null; ui.fresh = null; ui.resultsShown = false; ui.lastEv = -1;
+    closeAllModals();
+    render();
+    save();
+    showRegion(game.die);
+}
+
+const round = () => game.icons.length; // player turns completed
+const iconFree = id => !game.icons.includes(id);
+const typeOpen = a => ICONS.some(ic => ic.a === a && iconFree(ic.id));
+const canCircle = (r, s) => game.marks[idx(r, s)] === 0 && typeOpen(animalAt(r, s));
+const regionHasCircle = r => [1, 2, 3, 4, 5, 6].some(s => canCircle(r, s));
+const regionOpen = r => [1, 2, 3, 4, 5, 6].some(s => game.marks[idx(r, s)] === 0);
+// Special circumstance: the die's region has no animal to circle, so any region with one may be used.
+const special = () => game.phase === 'player' && !regionHasCircle(game.die);
+function selectable(r, s) {
+    if (game.phase !== 'player' || !canCircle(r, s)) return false;
+    return special() || r === game.die;
+}
+
+function pushHistory() { history.push(JSON.stringify(game)); if (history.length > 40) history.shift(); }
+function undo() {
+    if (!history.length) return;
+    game = JSON.parse(history.pop());
+    ui.sel = null; ui.fresh = null; ui.resultsShown = false;
+    ui.lastEv = game.events.length - 1;
+    closeAllModals();
+    render(); save();
+    toast('Your last circle was taken back.');
+    showRegion(game.die);
+}
+
+// Player: circle the selected animal and a scoring icon.
+function commit(iconId) {
+    if (!ui.sel || game.phase !== 'player') return false;
+    const [r, s] = ui.sel;
+    const ic = ICON[iconId];
+    if (!selectable(r, s) || !ic || ic.a !== animalAt(r, s) || !iconFree(iconId)) return false;
+    pushHistory();
+    const sp = special();
+    game.marks[idx(r, s)] = 1;
+    game.icons.push(iconId);
+    game.turns.push({ r, s, icon: iconId, special: sp });
+    game.events.push({ k: 'player', r, s, icon: iconId, special: sp });
+    game.die = s;
+    game.phase = round() >= ROUNDS ? 'over' : 'animals';
+    ui.sel = null; ui.fresh = idx(r, s); ui.hl = null;
+    closeModal('pickModal');
+    render(); save();
+    if (game.phase === 'over') {
+        setTimeout(() => { if (game.phase === 'over' && !ui.resultsShown) openResults(); }, 700);
+    } else showRegion(game.die);
+    return true;
+}
+
+// Animals: roll, cross off, move the die.
+function animalsTurn() {
+    if (game.phase !== 'animals') return false;
+    const from = game.die;
+    let r = from;
+    const moved = [];
+    while (!regionOpen(r)) { r = up(r); moved.push(r); }
+    const roll = d6();
+    let s = roll;
+    const skipped = [];
+    while (game.marks[idx(r, s)] !== 0) { skipped.push(s); s = up(s); }
+    game.marks[idx(r, s)] = 2;
+    game.die = s;
+    game.phase = 'player';
+    game.events.push({ k: 'animals', from, r, moved, roll, skipped, s, a: animalAt(r, s) });
+    ui.fresh = idx(r, s);
+    render(); save();
+    toast(`Rolled ${roll}. The ${aName(animalAt(r, s))} in region ${r}, section ${s} is crossed off.`);
+    showRegion(game.die);
+    return true;
+}
+
+// ================= Helpers =================
+const $ = s => document.querySelector(s);
+const aicon = (a, cls = 'aic') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${a}"/></svg>`;
+const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieHTML(v, cls = '') {
+    let h = '';
+    for (let i = 0; i < 9; i++) h += `<span class="${PIPS[v].includes(i) ? 'pip' : ''}"></span>`;
+    return `<div class="die ${cls}" role="img" aria-label="Die showing ${v}">${h}</div>`;
+}
+function toast(msg, type = '') {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.className = `toast ${type}`; }, 2800);
+}
+function openModal(id) { $('#' + id).classList.add('open'); const f = $('#' + id).querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); }
+function closeModal(id) { $('#' + id).classList.remove('open'); }
+// Scroll the page so the die's region is visible between the top bar and the action bar.
+function showRegion(r) {
+    if (game.phase === 'over') return;
+    const els = [...document.querySelectorAll(`.sec[data-r="${r}"]`)];
+    if (!els.length) return;
+    const top = Math.min(...els.map(el => el.getBoundingClientRect().top)) - 12;
+    const bottom = Math.max(...els.map(el => el.getBoundingClientRect().bottom)) + 12;
+    const minY = $('.topbar').getBoundingClientRect().bottom;
+    const maxY = $('.actionbar').getBoundingClientRect().top;
+    if (top < minY) window.scrollBy({ top: top - minY, behavior: 'smooth' });
+    else if (bottom > maxY) window.scrollBy({ top: Math.min(bottom - maxY, top - minY), behavior: 'smooth' });
+}
+function closeAllModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+const SEC_OFF = [null, [1, 0], [0.5, 1], [1.5, 1], [0, 2], [1, 2], [2, 2]];
+function miniPyr(k, size = 24) {
+    let h = `<svg class="mini-pyr" width="${size}" height="${size}" viewBox="-.1 -.1 3.2 3.2" aria-hidden="true">`;
+    for (let s = 1; s <= 6; s++) h += `<rect x="${SEC_OFF[s][0]}" y="${SEC_OFF[s][1]}" width="1" height="1" class="${s === k ? 'sh' : ''}"/>`;
+    return h + '</svg>';
+}
+function miniFlag(n, size = 24) {
+    return `<svg class="mini-flag" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="3" x2="4" y2="22"/><rect x="4" y="3" width="16" height="13" rx="1.5"/><text x="12" y="9.8">${n}</text></svg>`;
+}
+function iconParam(ic, size = 24) {
+    if (ic.a === 'Y') return miniPyr(ic.p, size);
+    if (ic.a === 'D') return `<span>${ic.p[0]}+${ic.p[1]}</span>`;
+    return miniFlag(ic.p, size);
+}
+function iconFor(ic) {
+    if (ic.a === 'Y') return `section ${ic.p}`;
+    if (ic.a === 'D') return `trails ${ic.p[0]} and ${ic.p[1]}`;
+    return `region ${ic.p}`;
+}
+function iconName(ic) {
+    if (ic.a === 'Y') return `Section ${ic.p}`;
+    if (ic.a === 'D') return `Trails ${ic.p[0]} and ${ic.p[1]}`;
+    return `Region ${ic.p}`;
+}
+
+// ================= Map geometry =================
+// Units are one section square. Regions are stepped pyramids three squares wide.
+const MX = 0.04, MY = 0.35, VW = 7.98, VH = 11.95;
+const ORIGIN = { 1: [2.45, 0], 2: [0, 2.3], 3: [4.9, 2.3], 4: [0, 6.2], 5: [2.45, 8.5], 6: [4.9, 6.2] };
+const FLAGS = { 1: [2.6, 0.1], 2: [0.12, 2.4], 3: [7.08, 2.4], 4: [0.12, 6.45], 5: [3.6, 7.7], 6: [7.08, 6.45] };
+const TRAIL_PATH = {
+    A: 'M2 2.65H2.45', B: 'M3.7 3C3.7 3.6 3 3.8 2.5 3.8', C: 'M4.2 3C4.2 3.6 4.9 3.8 5.4 3.8', D: 'M5.45 2.65H5.9',
+    E: 'M0.55 5.3C0.55 5.8 1.3 5.8 1.3 6.2', F: 'M1.6 5.3C1.6 5.8 2.75 5.6 2.75 6.2V7.7H2.5', G: 'M1.85 5.3C1.85 5.6 3.22 5.4 3.22 6V9.5',
+    H: 'M6.05 5.3C6.05 5.6 4.68 5.4 4.68 6V9.5', I: 'M6.3 5.3C6.3 5.8 5.15 5.6 5.15 6.2V7.7H5.4', J: 'M7.35 5.3C7.35 5.8 6.6 5.8 6.6 6.2',
+    K: 'M2.25 9.2V11H2.45', L: 'M5.65 9.2V11H5.45',
+};
+const TRAIL_LABEL = {
+    A: [2.225, 2.65], B: [3.12, 3.62], C: [4.78, 3.62], D: [5.675, 2.65], E: [0.95, 5.72], F: [2.75, 6.75],
+    G: [3.22, 7.15], H: [4.68, 7.15], I: [5.15, 6.75], J: [6.95, 5.72], K: [2.25, 10.05], L: [5.65, 10.05],
+};
+const pct = (v, total) => `${(v / total * 100).toFixed(3)}%`;
+function cellBox(r, s) {
+    const [ox, oy] = ORIGIN[r];
+    return [ox + SEC_OFF[s][0] + MX, oy + SEC_OFF[s][1] + MY];
+}
+function buildMap() {
+    const e = 0.06;
+    let svg = `<svg class="bgsvg" viewBox="0 0 ${VW} ${VH}" aria-hidden="true">
+        <defs><linearGradient id="mtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d7df"/><stop offset="1" stop-color="#a9bcc6"/></linearGradient></defs>
+        <g transform="translate(${MX} ${MY})">
+        <path d="M3.95 -.32 5.2 .9 5.7 .65 6.9 1.9 7.4 1.6 8 2.6V11.6H-.1V2.6L.5 1.6 1.1 1.9 2.2 .65 2.7 .9Z" fill="url(#mtn)"/>
+        <path d="M3.95 -.32 5.2 .9 4.7 .75 4.3 1.1 3.9 .8 3.5 1.1 3.2 .75 2.7 .9Z" fill="#fff"/>`;
+    for (let r = 1; r <= 6; r++) {
+        const [ox, oy] = ORIGIN[r];
+        const pts = [[ox + 1 - e, oy - e], [ox + 2 + e, oy - e], [ox + 2 + e, oy + 1], [ox + 2.5 + e, oy + 1], [ox + 2.5 + e, oy + 2], [ox + 3 + e, oy + 2],
+            [ox + 3 + e, oy + 3 + e], [ox - e, oy + 3 + e], [ox - e, oy + 2], [ox + .5 - e, oy + 2], [ox + .5 - e, oy + 1], [ox + 1 - e, oy + 1]];
+        svg += `<path class="rg" id="rg${r}" d="M${pts.map(p => p.map(v => +v.toFixed(3)).join(' ')).join('L')}Z" stroke-linejoin="round"/>`;
+    }
+    for (const t of Object.keys(TRAILS)) svg += `<path class="trail" id="tr${t}" d="${TRAIL_PATH[t]}"/>`;
+    for (const t of Object.keys(TRAILS)) {
+        const [x, y] = TRAIL_LABEL[t];
+        svg += `<g class="tl" id="tl${t}"><circle cx="${x}" cy="${y}" r=".18"/><text x="${x}" y="${y + .01}">${t}</text></g>`;
+    }
+    for (let r = 1; r <= 6; r++) {
+        const [fx, fy] = FLAGS[r];
+        svg += `<g class="flag" id="fl${r}"><line x1="${fx}" y1="${fy}" x2="${fx}" y2="${fy + .85}"/><rect x="${fx}" y="${fy}" width=".62" height=".5" rx=".05"/><text x="${fx + .31}" y="${fy + .26}">${r}</text></g>`;
+    }
+    svg += '</g></svg>';
+    let h = svg;
+    for (let r = 1; r <= 6; r++) for (let s = 1; s <= 6; s++) {
+        const [x, y] = cellBox(r, s);
+        const a = animalAt(r, s);
+        const inset = 0.02;
+        h += `<button class="sec a-${a}" id="c${r}${s}" data-r="${r}" data-s="${s}" style="left:${pct(x + inset, VW)};top:${pct(y + inset, VH)};width:${pct(1 - 2 * inset, VW)};height:${pct(1 - 2 * inset, VH)}">${aicon(a, '')}<span class="sn" aria-hidden="true">${s}</span></button>`;
+    }
+    h += '<div class="mapdie" id="mapDie"></div>';
+    $('#map').innerHTML = h;
+    $('#legend').innerHTML = AKEYS.map(a => `<span class="a-${a}">${aicon(a)}${aName(a)}</span>`).join('')
+        + '<span>Green trail: both ends circled</span>';
+}
+
+// ================= Rendering =================
+function render() {
+    renderHeader();
+    renderTurn();
+    renderMap();
+    renderSheet();
+    renderActionBar();
+    ui.anim = false;
+}
+
+function renderHeader() {
+    const n = round();
+    let label;
+    if (game.phase === 'over') label = 'Game over';
+    else if (game.phase === 'animals') label = `Round ${n} of ${ROUNDS}`;
+    else label = `Round ${n + 1} of ${ROUNDS}`;
+    $('#turnLabel').textContent = label;
+    let p = '';
+    for (let i = 0; i < ROUNDS; i++) p += `<i class="${i < n ? 'done' : ''} ${i === n && game.phase === 'player' ? 'now' : ''}"></i>`;
+    $('#progress').innerHTML = p;
+    const sc = scoreAll(game);
+    $('#scorePill').textContent = `Score ${sc.total}`;
+    $('#scorePill').setAttribute('aria-label', `Score ${sc.total}. Show the score sheet`);
+}
+
+function animalsText(ev) {
+    let t = '';
+    if (ev.moved.length) t += `Region ${ev.from} had no animal to cross off, so the die moved to region ${ev.r}. `;
+    t += `Rolled ${ev.roll}. `;
+    if (ev.skipped.length) t += `Section${ev.skipped.length > 1 ? 's' : ''} ${ev.skipped.join(', ')} ${ev.skipped.length > 1 ? 'were' : 'was'} taken, so the die turned to ${ev.s}. `;
+    t += `The ${aName(ev.a)} in region ${ev.r}, section ${ev.s} is crossed off. The die moves to region ${ev.s}.`;
+    return t;
+}
+
+function renderTurn() {
+    const lastI = game.events.length - 1;
+    const last = game.events[lastI];
+    const anim = lastI > ui.lastEv && last && (last.k === 'start' || last.k === 'animals');
+    ui.lastEv = lastI;
+    ui.anim = anim;
+    $('#dieBox').innerHTML = dieHTML(game.die, anim ? 'rolling' : '');
+    let txt;
+    if (game.phase === 'over') {
+        const sc = scoreAll(game);
+        txt = `<strong>The game is over.</strong><br>You scored ${sc.total} points. Title: ${titleFor(sc.total)}.`;
+    } else if (game.phase === 'animals') {
+        const r = game.die;
+        txt = `<strong>Animals' turn in region ${r}.</strong><br>${regionOpen(r) ? 'Press Roll. The app crosses off the animal in the rolled section.' : `Region ${r} has no animal to cross off. The die will turn up to the next region with one.`}`;
+    } else if (special()) {
+        txt = `<strong>Region ${game.die} has no animal you can circle.</strong><br>Circle an animal in any other region. The die moves there.`;
+    } else {
+        txt = `<strong>${game.events.length === 1 ? `You rolled ${game.die}. ` : ''}Circle an animal in region ${game.die}.</strong><br>The die then moves to the region with that animal's section number.`;
+    }
+    $('#turnText').innerHTML = txt;
+    // Most recent animals' turn, or the player's last circle.
+    let ev = '';
+    const lastA = [...game.events].reverse().find(e => e.k === 'animals');
+    if (game.phase === 'player' && last && last.k === 'animals') ev = `<b>Animals:</b><span>${animalsText(last)}</span>`;
+    else if (last && last.k === 'player') ev = `<b>You:</b><span>Circled the ${aName(animalAt(last.r, last.s))} in region ${last.r}, section ${last.s}, and the ${aName(ICON[last.icon].a)} icon for ${iconFor(ICON[last.icon])}.</span>`;
+    else if (lastA) ev = `<b>Animals:</b><span>${animalsText(lastA)}</span>`;
+    $('#lastEv').innerHTML = ev;
+}
+
+function hlSet() {
+    // Sections, trails and regions used by the highlighted icon.
+    const out = { cells: new Set(), trails: new Set(), regions: new Set() };
+    if (!ui.hl) return out;
+    const ic = ICON[ui.hl];
+    if (ic.a === 'Y') for (let r = 1; r <= 6; r++) out.cells.add(idx(r, ic.p));
+    else if (ic.a === 'D') ic.p.forEach(t => { out.trails.add(t); TRAILS[t].forEach(([r, s]) => out.cells.add(idx(r, s))); });
+    else { out.regions.add(ic.p); for (let s = 1; s <= 6; s++) out.cells.add(idx(ic.p, s)); }
+    return out;
+}
+
+function renderMap() {
+    const map = $('#map');
+    const hs = hlSet();
+    const sp = special();
+    map.classList.toggle('hl', !!ui.hl);
+    map.classList.toggle('dim', game.phase === 'player' && !ui.hl);
+    for (let r = 1; r <= 6; r++) {
+        const rg = $('#rg' + r);
+        rg.classList.toggle('cur', game.phase !== 'over' && game.die === r && !(sp && game.phase === 'player'));
+        rg.classList.toggle('pick', sp && regionHasCircle(r));
+        rg.classList.toggle('hl', hs.regions.has(r));
+        $('#fl' + r).classList.toggle('cur', game.phase !== 'over' && game.die === r);
+        for (let s = 1; s <= 6; s++) {
+            const el = $(`#c${r}${s}`);
+            const m = game.marks[idx(r, s)];
+            const can = selectable(r, s);
+            const sel = ui.sel && ui.sel[0] === r && ui.sel[1] === s;
+            el.classList.toggle('circ', m === 1);
+            el.classList.toggle('cross', m === 2);
+            el.classList.toggle('can', can && !sel);
+            el.classList.toggle('sel', !!sel);
+            el.classList.toggle('hl', hs.cells.has(idx(r, s)));
+            el.classList.toggle('fresh', ui.fresh === idx(r, s));
+            const state = m === 1 ? ', circled' : m === 2 ? ', crossed off' : can ? ', can be circled' : '';
+            el.setAttribute('aria-label', `Region ${r}, section ${s}: ${aName(animalAt(r, s))}${state}`);
+            el.setAttribute('aria-pressed', sel ? 'true' : 'false');
+        }
+    }
+    ui.fresh = null;
+    for (const t of Object.keys(TRAILS)) {
+        const done = TRAILS[t].every(([r, s]) => game.marks[idx(r, s)] === 1);
+        $('#tr' + t).classList.toggle('done', done);
+        $('#tl' + t).classList.toggle('done', done);
+        $('#tr' + t).classList.toggle('hl', hs.trails.has(t));
+        $('#tl' + t).classList.toggle('hl', hs.trails.has(t));
+    }
+    // Die on the flag of its region.
+    const md = $('#mapDie');
+    if (game.phase === 'over') { md.innerHTML = ''; md.style.display = 'none'; }
+    else {
+        const [fx, fy] = FLAGS[game.die];
+        const size = 0.56;
+        const x = fx + 0.03, y = fy - 0.03;
+        md.style.display = '';
+        md.style.left = pct(x + MX, VW); md.style.top = pct(y + MY, VH);
+        md.style.width = pct(size, VW); md.style.height = pct(size, VH);
+        md.innerHTML = dieHTML(game.die, ui.anim ? 'rolling' : '');
+    }
+}
+
+function renderSheet() {
+    const sc = scoreAll(game);
+    const pts = Object.fromEntries(sc.rows.map(x => [x.id, x]));
+    let h = '';
+    for (const a of AKEYS) {
+        h += `<div class="arow a-${a}"><div class="ahead">${aicon(a)}<div class="an">${aName(a)}<small>${ANIMALS[a].rule}</small></div><b aria-label="${aName(a)} points">${sc.by[a]}</b></div><div class="chips">`;
+        for (const ic of ICONS.filter(x => x.a === a)) {
+            const on = !!pts[ic.id];
+            const label = `${aName(a)} icon, ${iconName(ic)}${on ? `, circled, ${pts[ic.id].pts} points. ${pts[ic.id].detail}` : ', not circled'}`;
+            h += `<button class="chip ${on ? 'on' : ''}" data-hl="${ic.id}" aria-pressed="${ui.hl === ic.id}" aria-label="${label}"><span class="par">${iconParam(ic)}</span><span class="box">${on ? pts[ic.id].pts : ''}</span></button>`;
+        }
+        h += '</div></div>';
+    }
+    h += `<div class="stotal"><div class="tt">Total score<small>${round()} of ${ROUNDS} icons circled</small></div><b>${sc.total}</b></div>`;
+    $('#sheetRows').innerHTML = h;
+}
+
+function renderActionBar() {
+    const st = $('#status'), main = $('#mainBtn');
+    $('#undoBtn').disabled = !history.length;
+    main.classList.remove('pulse');
+    if (game.phase === 'over') {
+        const sc = scoreAll(game);
+        st.innerHTML = `Final score ${sc.total}<small>${titleFor(sc.total)}</small>`;
+        main.disabled = false; main.textContent = 'See score';
+        main.setAttribute('aria-label', 'See the final score');
+        return;
+    }
+    if (game.phase === 'animals') {
+        st.innerHTML = `Animals' turn in region ${game.die}<small>Press Roll to roll the die for the animals.</small>`;
+        main.disabled = false; main.textContent = 'Roll'; main.classList.add('pulse');
+        main.setAttribute('aria-label', "Roll the die for the animals' turn");
+        return;
+    }
+    main.textContent = 'Choose icon';
+    main.setAttribute('aria-label', 'Choose a scoring icon for the selected animal');
+    if (ui.sel) {
+        const [r, s] = ui.sel;
+        st.innerHTML = `${aName(animalAt(r, s))} in region ${r}, section ${s}<small>Choose a scoring icon to circle.</small>`;
+        main.disabled = false; main.classList.add('pulse');
+        return;
+    }
+    main.disabled = true;
+    st.innerHTML = special()
+        ? `No animal to circle in region ${game.die}<small>Tap an outlined animal in any region.</small>`
+        : `Circle an animal in region ${game.die}<small>Tap an outlined animal on the map.</small>`;
+}
+
+// ================= Icon chooser =================
+function openPick() {
+    if (!ui.sel) return;
+    const [r, s] = ui.sel;
+    const a = animalAt(r, s);
+    const marks = game.marks.slice();
+    marks[idx(r, s)] = 1;
+    const opts = ICONS.filter(ic => ic.a === a);
+    const vals = opts.map(ic => (iconFree(ic.id) ? scoreIcon(ic, marks) : null));
+    const best = Math.max(...vals.filter(Boolean).map(v => v.pts));
+    const last = round() + 1 >= ROUNDS;
+    $('#pickTitle').textContent = `Circle a ${aName(a)} icon`;
+    let h = `<div class="pick-head a-${a}">${aicon(a)}<p>You circle the ${aName(a)} in region ${r}, section ${s}. ${last ? 'This is your last turn.' : `The die then moves to region ${s} for the animals' turn.`}</p></div>`;
+    h += '<p class="hint" style="margin:0 2px 8px">The number is what each icon scores now, with this animal circled. Final scores are counted at the end of the game.</p>';
+    h += '<div class="popts">';
+    for (let i = 0; i < 6; i++) {
+        const ic = opts[i];
+        const v = vals[i];
+        h += `<button class="popt a-${a} ${v && v.pts === best && best > 0 ? 'best' : ''}" data-icon="${ic.id}" ${v ? '' : 'disabled'} aria-label="${iconName(ic)}${v ? `, scores ${v.pts} now. ${v.detail}` : ', already circled'}">
+            <span class="pg">${iconParam(ic, 30)}</span>
+            <span class="pt"><strong>${iconName(ic)}</strong>${v ? v.detail : 'Already circled'}</span>
+            <span class="pv">${v ? v.pts : '–'}</span></button>`;
+    }
+    h += '</div>';
+    $('#pickBody').innerHTML = h;
+    openModal('pickModal');
+}
+
+// ================= Results =================
+function openResults() {
+    if (game.phase !== 'over') return;
+    ui.resultsShown = true;
+    $('#toast').className = 'toast';
+    const sc = scoreAll(game);
+    const title = titleFor(sc.total);
+    let h = `<div class="final"><div class="big">${sc.total}</div><div class="rank">${title}</div></div><div class="ladder">`;
+    for (const t of TITLES) h += `<div class="${t.name === title ? 'on' : ''}"><b>${t.name}</b>${t.range}</div>`;
+    h += '</div><table class="simple"><tr><th>Scoring icon</th><th>Result</th><th class="num">Points</th></tr>';
+    for (const a of AKEYS) {
+        const rows = sc.rows.filter(x => ICON[x.id].a === a);
+        h += `<tr class="sub"><td colspan="2"><span class="feat-name a-${a}">${aicon(a)}${aName(a)}</span></td><td class="num">${sc.by[a]}</td></tr>`;
+        if (!rows.length) h += '<tr><td colspan="3" style="color:var(--muted)">No icon circled</td></tr>';
+        rows.sort((x, y) => ICONS.indexOf(ICON[x.id]) - ICONS.indexOf(ICON[y.id]));
+        for (const x of rows) h += `<tr><td>${iconName(ICON[x.id])}</td><td>${x.detail}</td><td class="num"><b>${x.pts}</b></td></tr>`;
+    }
+    h += `<tr><td colspan="2"><b>Total</b></td><td class="num"><b>${sc.total}</b></td></tr></table>`;
+    $('#resultsBody').innerHTML = h;
+    openModal('resultsModal');
+}
+
+// ================= Input =================
+function tapCell(r, s) {
+    if (game.phase === 'over') { toast('The game is over. Press New for a new game.'); return; }
+    if (game.phase === 'animals') { toast("Press Roll for the animals' turn first."); return; }
+    const m = game.marks[idx(r, s)];
+    if (m === 1) { toast('This animal is already circled.'); return; }
+    if (m === 2) { toast('This animal is crossed off.'); return; }
+    if (!typeOpen(animalAt(r, s))) { toast(`All six ${aName(animalAt(r, s))} icons are circled. Choose another animal.`, 'warn'); return; }
+    if (!selectable(r, s)) { toast(`Circle an animal in region ${game.die}. The die is there.`); return; }
+    ui.sel = [r, s]; ui.hl = null;
+    render();
+    openPick();
+}
+
+document.addEventListener('click', e => {
+    const t = e.target;
+    const closeBtn = t.closest('[data-close]');
+    if (closeBtn) { closeModal(closeBtn.closest('.modal').id); return; }
+    if (t.classList && t.classList.contains('modal')) { closeModal(t.id); return; }
+    const sec = t.closest('.sec');
+    if (sec) { tapCell(+sec.dataset.r, +sec.dataset.s); return; }
+    const op = t.closest('[data-icon]');
+    if (op && !op.disabled) { commit(op.dataset.icon); return; }
+    const chip = t.closest('[data-hl]');
+    if (chip) {
+        ui.hl = ui.hl === chip.dataset.hl ? null : chip.dataset.hl;
+        renderMap(); renderSheet();
+        if (ui.hl && window.matchMedia('(max-width: 899px)').matches) $('#mapCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+});
+
+$('#mainBtn').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    if (game.phase === 'animals') { animalsTurn(); return; }
+    if (ui.sel) openPick();
+});
+$('#undoBtn').addEventListener('click', undo);
+$('#helpBtn').addEventListener('click', () => openModal('rulesModal'));
+$('#newBtn').addEventListener('click', () => {
+    if (game.phase !== 'over' && round() > 0) openModal('confirmModal'); else newGame();
+});
+$('#confirmNew').addEventListener('click', () => newGame());
+$('#playAgain').addEventListener('click', () => newGame());
+$('#scorePill').addEventListener('click', () => {
+    if (game.phase === 'over') { openResults(); return; }
+    $('#scoreCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.open').forEach(m => closeModal(m.id));
+        if (ui.hl) { ui.hl = null; renderMap(); renderSheet(); }
+        return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
+
+// ================= Persistence =================
+function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ game, history })); } catch (err) { /* storage unavailable */ }
+}
+function validGame(g) {
+    if (!g || g.v !== 1 || typeof g.rng !== 'number' || !Array.isArray(g.marks) || g.marks.length !== 36) return false;
+    if (!g.marks.every(m => m === 0 || m === 1 || m === 2)) return false;
+    if (!Array.isArray(g.icons) || g.icons.length > ROUNDS || new Set(g.icons).size !== g.icons.length || !g.icons.every(id => ICON[id])) return false;
+    if (!Array.isArray(g.turns) || g.turns.length !== g.icons.length || !Array.isArray(g.events) || !g.events.length) return false;
+    if (g.marks.filter(m => m === 1).length !== g.icons.length) return false;
+    if (!Number.isInteger(g.die) || g.die < 1 || g.die > 6) return false;
+    if (!['player', 'animals', 'over'].includes(g.phase)) return false;
+    if ((g.phase === 'over') !== (g.icons.length === ROUNDS)) return false;
+    return true;
+}
+function load() {
+    try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (d && validGame(d.game)) {
+            game = d.game;
+            history = Array.isArray(d.history) ? d.history.filter(x => typeof x === 'string') : [];
+            return true;
+        }
+    } catch (err) { /* corrupt save */ }
+    return false;
+}
+
+// ================= Start =================
+buildMap();
+if (load()) {
+    ui.lastEv = game.events.length - 1;
+    ui.resultsShown = game.phase === 'over';
+    render();
+} else {
+    newGame();
+}
+try {
+    if (!localStorage.getItem(RULES_KEY)) {
+        openModal('rulesModal');
+        localStorage.setItem(RULES_KEY, '1');
+    }
+} catch (err) { /* storage unavailable */ }
+
+// Hooks for automated tests.
+window.NangaParbat = {
+    get game() { return game; }, get ui() { return ui; }, get history() { return history; },
+    MAP, ADJ, TRAILS, ICONS, scoreIcon, scoreAll, largestGroup, titleFor,
+    selectable, canCircle, special,
+    select(r, s) { tapCell(r, s); },
+    pick(id) { return commit(id); },
+    roll() { return animalsTurn(); },
+    undo, newGame, render,
+};
+})();
+</script>
+</body>
+</html>
